@@ -1,0 +1,16 @@
+name: Reboot regression
+on:
+  push:
+    branches: ['reboot/**']
+  pull_request:
+    branches: [main, reboot/parity-25, reboot/regulatory-expression]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check app.js
+      - run: npm test

@@ -1,0 +1,5 @@
+{
+  "name": "Boids",
+  "description": "An independently runnable emergent-life and flocking simulation with modular organism systems and laboratories.",
+  "requestFramePermissions": []
+}

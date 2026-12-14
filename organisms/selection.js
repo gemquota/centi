@@ -1,0 +1,13 @@
+// Composable selection models. Selection evaluates observations and never mutates organisms.
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const selectionModels={natural:o=>clamp(o.fitness??o.performance??o.survival??o.energy??.5),environmental:(o,c={})=>{const t=c.optima||{},keys=Object.keys(t);return keys.length?keys.reduce((s,k)=>s+Math.exp(-Math.abs((o.traits?.[k]??0)-t[k])/(c.tolerance?.[k]??.25)),0)/keys.length:selectionModels.natural(o)},sexual:(o,c={})=>clamp(c.matePreference?c.matePreference(o,c.focal):o.mateAttractiveness??.5),frequencyDependent:(o,c={})=>clamp(1-Math.abs((c.frequencies?.[o.strategy]??0)-(c.optimalFrequency??.5))),kin:(o,c={})=>clamp((o.directFitness??.5)+(c.relatedBenefit??0)*(o.relatedSuccess??0)),group:(o,c={})=>clamp(c.groupFitness?.[o.groupId]??o.fitness??o.energy??.5),artificial:(o,c={})=>clamp(c.score?c.score(o):o.traits?.[c.trait]??.5),neutral:()=>1};
+export function evaluateSelection(o,{models=["natural"],weights={},context={}}={}){let total=0,weightTotal=0;const components={};for(const name of models){const fn=selectionModels[name];if(!fn)throw new TypeError("Unknown selection model: "+name);const w=Math.max(0,Number(weights[name]??1));components[name]=fn(o,context);total+=components[name]*w;weightTotal+=w}return{score:weightTotal?total/weightTotal:1,components}}
+function weightedChoice(items,scoreOf,random=Math.random){if(!items.length)return null;const scores=items.map(x=>Math.max(0,Number(scoreOf(x))||0)),sum=scores.reduce((a,b)=>a+b,0);if(sum<=0)return items[Math.floor(random()*items.length)];let r=random()*sum;for(let i=0;i<items.length;i++){r-=scores[i];if(r<=0)return items[i]}return items.at(-1)}
+export function selectParents(population,options={}){const scored=population.map(o=>({organism:o,...evaluateSelection(o,options)})),choose=(pool,context=options.context||{})=>weightedChoice(pool,x=>speciesSharedFitness(x.organism,context.speciesState||options.speciesState||null,{models:options.models,weights:options.weights,context}),options.random)?.organism??null,first=choose(scored),second=choose(scored.filter(x=>x.organism!==first),{...options.context,focal:first})||first;return{first,second,scores:scored.map(({organism,score,components})=>({id:organism.id,score,components}))}}
+
+// Shared fitness divides each organism's selection score by its species size.
+export function speciesSharedFitness(organism,speciesState,{models=["natural"],weights={},context={}}={}){
+ const membership=new Map((speciesState?.species||[]).flatMap(s=>s.members.map(id=>[id,s.size||s.members.length||1])));
+ const size=Math.max(1,membership.get(organism.id)||1);
+ return evaluateSelection(organism,{models,weights,context}).score/size;
+}

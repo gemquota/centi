@@ -10577,6 +10577,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
   resizeCanvases();
   resetArena();
+
+  // A fresh launch should be live. resetArena() intentionally pauses when
+  // invoked by the Reset button, so only override that state during startup.
+  CONFIG.paused = false;
+  const startupPauseButton = document.getElementById("pause-btn");
+  if (startupPauseButton) {
+    startupPauseButton.textContent = "Pause";
+    startupPauseButton.title = "Pause simulation";
+  }
+
   requestAnimationFrame(loop);
 
 })();

@@ -1627,6 +1627,26 @@
     #combo-hud { right: 14px; bottom: 204px; }
     .combo-count { font-size: 22px; }
   }
+  @media (max-width: 768px) {
+    .hud-bar { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; flex-wrap:nowrap; gap:4px; max-height:88px; overflow:hidden; padding:5px 7px; }
+    .hud-left { width:100%; justify-content:space-between; gap:6px; }
+    .hud-actions { width:100%; display:flex; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; gap:4px; scrollbar-width:none; }
+    .hud-actions::-webkit-scrollbar { display:none; }
+    .hud-actions > a { flex:0 0 auto; }
+    .hud-actions button, .hud-actions select { flex:0 0 auto; min-height:30px; padding:5px 7px; font-size:9px; }
+    .player-card { width:min(190px, calc(100vw - 24px)); left:8px; bottom:8px; padding:7px 8px; }
+    .player-card .controls-hint { display:none; }
+    .player-card-header { margin-bottom:4px; }
+    .hp-bar-container { margin-bottom:4px; }
+    .drawer { width:calc(100% - 16px); max-height:54%; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); }
+    #grapple-hud { top:94px; }
+    #action-pad { right:6px; bottom:6px; }
+    #combo-hud { bottom:198px; }
+  }
+  @media (max-width: 900px) and (max-height: 520px) {
+    .hud-bar { max-height:68px; }
+    .drawer { max-height:68%; }
+  }
 </style>
 </head>
 <body>
@@ -1766,9 +1786,9 @@
     </select>
     <button id="auto-fight-btn" title="Toggle Auto-Fight Autopilot with Simulated Controls &amp; Recording (U)">Auto: Off</button>
     <button id="slowmo-btn" title="Toggle Slow Motion (T)">1.0x</button>
-    <button id="pause-btn" title="Pause Simulation (Space)">Pause</button>
+    <button id="pause-btn" title="Resume Simulation">Resume</button>
     <button id="sound-btn" title="Toggle Audio (M)">Sound: On</button>
-    <button id="reset-btn" class="danger" title="Reset Arena (R)">Reset</button>
+    <button id="reset-btn" class="danger" title="Reset arena and return to paused state">Reset</button>
     <button id="drawer-toggle-btn" title="Toggle Mechanics, Input Lab &amp; Physics Deep Dive (I)">Deep Dive 📊</button>
     <button id="zen-toggle-btn" title="Toggle Clean Screen / Zen Mode (H)">👁️</button>
   </div>
@@ -1777,7 +1797,7 @@
 <!-- Player HUD Card (Collapsible) -->
 <div class="player-card" id="player-card">
   <div class="player-card-header">
-    <span class="player-name" id="p-name">CRIMSON TITAN (YOU)</span>
+    <span class="player-name" id="p-name">CRIMSON SCYTHE (YOU)</span>
     <div class="player-card-controls">
       <span class="player-state" id="p-state">18 Segments</span>
       <button class="btn-icon-tiny" id="player-card-min-btn" title="Minimize / Expand Player Card">−</button>
@@ -2514,7 +2534,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     armorBuff: 1.5,
     showDebug: true,
     timeScale: 1.0,
-    paused: false,
+    paused: true,
     autoFight: false,
     arenaType: "deadsquare",
     viewMode: "2d" // "2d" or "3d"
@@ -2725,6 +2745,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       this.defenseMode = false;
       this.consecutiveMeatEaten = 0;
       this.meatEatenResetTimer = 0;
+      this.regrowthCooldown = 0;
+      this.hazardSeverCooldown = 0;
       this.whiplashEnergy = 0;
       this.wallCling = false;
 
@@ -4039,9 +4061,18 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     }
   }
 
+  const recentCombatEvents = new Map();
   function logCombatEvent(html, type = "") {
     const el = document.getElementById("combat-log");
     if (!el) return;
+    const now = performance.now();
+    const eventKey = `${type}|${html.replace(/<[^>]*>/g, "").replace(/\d+/g, "#")}`;
+    const lastEventAt = recentCombatEvents.get(eventKey) || 0;
+    if (now - lastEventAt < 1800) return;
+    recentCombatEvents.set(eventKey, now);
+    if (recentCombatEvents.size > 120) {
+      for (const [key, at] of recentCombatEvents) if (now - at > 6000) recentCombatEvents.delete(key);
+    }
     const item = document.createElement("div");
     item.className = "combat-event";
     item.innerHTML = html;
@@ -5918,6 +5949,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
   // --- ARENA SCENARIOS ---
   function resetArena() {
+    CONFIG.paused = true;
+    const pauseButton = document.getElementById("pause-btn");
+    if (pauseButton) pauseButton.textContent = "Resume";
     centipedes = [];
     meatChunks = [];
     fruitPods = [];
@@ -6042,6 +6076,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       c.jumpCooldown = Math.max(0, c.jumpCooldown - dt);
       c.stunTimer = Math.max(0, c.stunTimer - dt);
       c.pounceCooldown = Math.max(0, c.pounceCooldown - dt);
+      c.regrowthCooldown = Math.max(0, c.regrowthCooldown - dt);
+      c.hazardSeverCooldown = Math.max(0, c.hazardSeverCooldown - dt);
 
       // Combo Chain & Cross-Skill Window Timers
       if (c.combo.timer > 0) {
@@ -7088,7 +7124,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         if (CONFIG.arenaType === "deadsquare" && !c.isBurrowed) {
           for (const zone of ARENA.deadSquares) {
             if (c.x >= zone.x && c.x <= zone.x + zone.w && c.y >= zone.y && c.y <= zone.y + zone.h) {
-              c.currentHp -= 0.8 * dt;
+              c.currentHp -= 0.32 * dt;
               c.health = Math.max(0, c.currentHp / c.maxHealth);
               if (Math.random() < 0.15) {
                 spawnSplatter(c.x, c.y, "#ff4757", 2, 2);
@@ -7110,10 +7146,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
             for (let sIdx = 1; sIdx < c.segments.length; sIdx++) {
               const seg = c.segments[sIdx];
               if (seg.x >= zone.x && seg.x <= zone.x + zone.w && seg.y >= zone.y && seg.y <= zone.y + zone.h) {
-                seg.hp -= 1.2 * dt;
+                seg.hp -= 0.42 * dt;
                 seg.damageMarks = Math.min(3, seg.damageMarks + 0.08);
-                if (seg.hp <= 0 && c.segments.length > 2) {
-                  const dropped = c.snapTailFrom(sIdx);
+                if (seg.hp <= 0 && c.segments.length > 2 && c.hazardSeverCooldown <= 0) {
+                  // Hazards erode the tail gradually instead of amputating half the body at once.
+                  const breakIdx = Math.max(sIdx, c.segments.length - 2);
+                  c.hazardSeverCooldown = 70;
+                  const dropped = c.snapTailFrom(breakIdx);
                   spawnMeatBurst(dropped);
                   STATS.segmentsSevered += dropped.length;
                   sound.playSnapBurst();
@@ -7597,7 +7636,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
           // Cannibalistic Segment Regrowth check
           c.consecutiveMeatEaten++;
           c.meatEatenResetTimer = 220;
-          if (c.consecutiveMeatEaten >= 3 && c.segments.length < 30) {
+          if (c.consecutiveMeatEaten >= 5 && c.segments.length < 30 && c.regrowthCooldown <= 0) {
+            c.regrowthCooldown = 360;
             c.consecutiveMeatEaten = 0;
             const lastSeg = c.segments[c.segments.length - 1];
             const newSegR = Math.max(4, lastSeg.r * 0.94);
@@ -7619,7 +7659,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
             c.currentHp += 30;
             sound.playCarnivory();
             spawnSplatter(lastSeg.x, lastSeg.y, "#38f2c7", 10, 3);
-            logCombatEvent(`🧬 <b class="accent">SEGMENT REGROWTH!</b> ${c.name} regenerated a new body segment (${c.segments.length} total)!`, "accent");
+            if (c.isPlayer) logCombatEvent(`🧬 <b class="accent">SEGMENT REGROWTH!</b> You regenerated a segment (${c.segments.length} total).`, "accent");
           }
 
           if (c.traits.carnivory < 0.85) {
@@ -7709,15 +7749,25 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     const height = window.innerHeight;
 
     // Smooth 2D Chase Camera tracking player centipede across the 4x arena
-    const camFocus = centipedes.find(c => c.isPlayer && !c.dead) || centipedes.find(c => !c.dead) || centipedes[0];
+    const livingFighters = centipedes.filter(c => !c.dead);
+    const camFocus = livingFighters.find(c => c.isPlayer) || livingFighters[0];
     if (camFocus) {
+      const nearestThreat = livingFighters.filter(c => c !== camFocus)
+        .sort((a, b) => dist(camFocus.x, camFocus.y, a.x, a.y) - dist(camFocus.x, camFocus.y, b.x, b.y))[0];
+      const combatSpan = nearestThreat ? dist(camFocus.x, camFocus.y, nearestThreat.x, nearestThreat.y) : 0;
+      const focusX = nearestThreat ? (camFocus.x + nearestThreat.x) * 0.5 : camFocus.x;
+      const focusY = nearestThreat ? (camFocus.y + nearestThreat.y) * 0.5 : camFocus.y;
+      const maxZoom = width < 700 ? 0.68 : 0.85;
+      const targetZoom = clamp((Math.min(width, height) * 0.72) / (combatSpan + 260), 0.34, maxZoom);
       if (!camera2D.initialized) {
-        camera2D.x = camFocus.x;
-        camera2D.y = camFocus.y;
+        camera2D.x = focusX;
+        camera2D.y = focusY;
+        camera2D.zoom = targetZoom;
         camera2D.initialized = true;
       } else {
-        camera2D.x += (camFocus.x - camera2D.x) * 0.09;
-        camera2D.y += (camFocus.y - camera2D.y) * 0.09;
+        camera2D.x += (focusX - camera2D.x) * 0.09;
+        camera2D.y += (focusY - camera2D.y) * 0.09;
+        camera2D.zoom += (targetZoom - camera2D.zoom) * 0.045;
       }
     }
 
@@ -8621,6 +8671,21 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     ctx.lineWidth = 1.6;
     ctx.strokeStyle = c.isPlayer ? "#ff7675" : "#fff";
     ctx.stroke();
+    if (c.isPlayer) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, c.headRadius * 1.92, 0, Math.PI * 2);
+      ctx.strokeStyle = "#38f2c7";
+      ctx.lineWidth = 2.8;
+      ctx.setLineDash([5, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#38f2c7";
+      ctx.font = "900 9px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("YOU", 0, -c.headRadius * 2.35);
+      ctx.restore();
+    }
 
     const eyeSpread = c.headRadius * 0.45;
     ctx.fillStyle = c.isPlayer ? "#fff" : "#ff4757";
@@ -8894,17 +8959,21 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
   function resetThreeCamera(player) {
     if (!threeCamera || !threeControls) return;
-    const tx = player ? (player.x - ARENA.cx) : 0;
+    const nearestThreat = player ? centipedes.filter(c => c !== player && !c.dead && !c.isBurrowed)
+      .sort((a, b) => dist(player.x, player.y, a.x, a.y) - dist(player.x, player.y, b.x, b.y))[0] : null;
+    const tx = player ? ((player.x + (nearestThreat?.x ?? player.x)) * 0.5 - ARENA.cx) : 0;
     const ty = player ? Math.max(0, player.z) * 0.4 : 0;
-    const tz = player ? (player.y - ARENA.cy) : 0;
+    const tz = player ? ((player.y + (nearestThreat?.y ?? player.y)) * 0.5 - ARENA.cy) : 0;
     const heading = player ? player.heading : 0;
+    const combatSpan = player && nearestThreat ? dist(player.x, player.y, nearestThreat.x, nearestThreat.y) : 0;
+    const cameraDistance = clamp(740 + combatSpan * 0.34, 740, 1180);
 
     threeControls.target.set(tx, ty, tz);
     _prevCamTarget3D.copy(threeControls.target);
     threeCamera.position.set(
-      tx - Math.cos(heading) * 740,
-      ty + 600,
-      tz - Math.sin(heading) * 740
+      tx - Math.cos(heading) * cameraDistance,
+      ty + cameraDistance * 0.81,
+      tz - Math.sin(heading) * cameraDistance
     );
     threeControls.update();
     threeCamInitialized = true;
@@ -9386,6 +9455,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     const eyeR = new THREE.Mesh(new THREE.SphereGeometry(c.headRadius * 0.22, 8, 8), eyeMat);
     eyeR.position.set(c.headRadius * 0.8, c.headRadius * 0.3, c.headRadius * 0.45);
     headMesh.add(eyeL, eyeR);
+    if (c.isPlayer) {
+      const playerMarker = new THREE.Mesh(
+        new THREE.TorusGeometry(c.headRadius * 1.58, Math.max(1.8, c.headRadius * 0.11), 7, 36),
+        new THREE.MeshBasicMaterial({ color: 0x38f2c7, transparent: true, opacity: 0.98, depthTest: false })
+      );
+      playerMarker.rotation.x = Math.PI / 2;
+      playerMarker.position.y = -c.headRadius * 0.48;
+      playerMarker.renderOrder = 20;
+      headMesh.add(playerMarker);
+    }
 
     // 3D Scythe Mandibles
     const mandMat = new THREE.MeshStandardMaterial({ color: 0xffa502, roughness: 0.2, metalness: 0.8 });
@@ -9784,7 +9863,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     // Smooth Target-Delta Follow Camera: smoothly tracks player while 100% preserving OrbitControls zoom & orbit!
     const player = centipedes.find(c => c.isPlayer && !c.dead) || centipedes[0];
     if (player && threeControls) {
-      _camTarget3D.set(player.x - ARENA.cx, Math.max(0, player.z) * 0.4, player.y - ARENA.cy);
+      const nearestThreat = centipedes.filter(c => c !== player && !c.dead && !c.isBurrowed)
+        .sort((a, b) => dist(player.x, player.y, a.x, a.y) - dist(player.x, player.y, b.x, b.y))[0];
+      const focusX = nearestThreat ? (player.x + nearestThreat.x) * 0.5 : player.x;
+      const focusY = nearestThreat ? (player.y + nearestThreat.y) * 0.5 : player.y;
+      const combatSpan = nearestThreat ? dist(player.x, player.y, nearestThreat.x, nearestThreat.y) : 0;
+      _camTarget3D.set(focusX - ARENA.cx, Math.max(0, player.z) * 0.4, focusY - ARENA.cy);
       if (!threeCamInitialized) {
         resetThreeCamera(player);
       } else {
@@ -9792,6 +9876,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         threeControls.target.lerp(_camTarget3D, 0.1);
         _camDelta3D.subVectors(threeControls.target, _prevCamTarget3D);
         threeCamera.position.add(_camDelta3D);
+        const desiredFrameDistance = clamp(740 + combatSpan * 0.34, 740, 1180);
+        _camOffset3D.subVectors(threeCamera.position, threeControls.target);
+        const currentFrameDistance = _camOffset3D.length();
+        if (currentFrameDistance < desiredFrameDistance) {
+          _camOffset3D.setLength(currentFrameDistance + (desiredFrameDistance - currentFrameDistance) * 0.035);
+          threeCamera.position.copy(threeControls.target).add(_camOffset3D);
+        }
         threeControls.update();
       }
     }
@@ -10206,7 +10297,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   }
 
   function updateSelectedInspector() {
-    const target = selectedFighter || centipedes[0];
+    const target = selectedFighter || centipedes.find(c => c.isPlayer) || centipedes[0];
     if (!target) return;
 
     const idEl = document.getElementById("sel-fighter-id");
@@ -10246,6 +10337,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     CONFIG.paused = !CONFIG.paused;
     const btn = document.getElementById("pause-btn");
     if (btn) btn.textContent = CONFIG.paused ? "Resume" : "Pause";
+    if (btn) btn.title = CONFIG.paused ? "Resume simulation" : "Pause simulation";
   });
 
   function toggleSlowMo() {

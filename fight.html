@@ -1647,6 +1647,76 @@
     .hud-bar { max-height:68px; }
     .drawer { max-height:68%; }
   }
+
+  /* Mobile controls: expose every action at once; only drawer content scrolls. */
+  @media (max-width: 768px) {
+    .hud-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+      gap: 5px;
+      max-height: none;
+      overflow: visible;
+      padding: 6px 7px;
+    }
+    .hud-left {
+      width: 100%;
+      min-height: 28px;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .hud-title { font-size: 10px; letter-spacing: .07em; }
+    .hud-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: 30px;
+      gap: 4px;
+      overflow: visible;
+    }
+    .hud-actions > a {
+      display: block;
+      min-width: 0;
+      width: 100%;
+    }
+    .hud-actions > a > button,
+    .hud-actions > button,
+    .hud-actions > select {
+      display: flex;
+      width: 100%;
+      min-width: 0;
+      min-height: 30px;
+      height: 30px;
+      padding: 3px 4px;
+      font-size: 8px;
+      line-height: 1.05;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hud-actions > select { padding-right: 1px; }
+    #touch-joystick-zone { top: 116px; }
+    .drawer {
+      width: calc(100% - 16px);
+      max-height: 54%;
+      right: 8px;
+      bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+  }
+  @media (max-width: 380px) {
+    .hud-title { font-size: 9px; }
+    .hud-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hud-actions > a > button,
+    .hud-actions > button,
+    .hud-actions > select {
+      font-size: 7px;
+      padding-left: 2px;
+      padding-right: 2px;
+    }
+  }
+
 </style>
 </head>
 <body>

@@ -1,19 +1,9 @@
-name: Deploy Boids v2 to GitHub Pages
+name: Deploy Centi to GitHub Pages
 
 on:
   push:
     branches:
-      - reboot/ecosystem-evolution
-      - reboot/fusion-7c-modular
-    paths:
-      - 'app.js'
-      - 'index.html'
-      - 'core/**'
-      - 'organisms/**'
-      - 'labs/**'
-      - 'art/**'
-      - 'v2/**'
-      - '.github/workflows/pages.yml'
+      - main
   workflow_dispatch:
 
 permissions:
@@ -29,46 +19,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out legacy site
+      - name: Check out repository
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          path: current
-          ref: main
-          fetch-depth: 0
-      - name: Check out current v2
-        uses: actions/checkout@v4
-        with:
-          path: reboot-src
-          ref: reboot/ecosystem-evolution
-          fetch-depth: 0
-      - name: Test v2
-        working-directory: reboot-src
+          node-version: 22
+      - name: Build
+        run: npm run build
+      - name: Test
+        run: npm test
+      - name: Stage static site
         run: |
-          node --check app.js
-          npm test
-      - name: Check out fusion preview
-        if: github.ref_name == 'reboot/fusion-7c-modular'
-        uses: actions/checkout@v4
-        with:
-          path: fusion-preview-src
-          ref: reboot/fusion-7c-modular
-          fetch-depth: 0
-      - name: Test fusion preview
-        if: github.ref_name == 'reboot/fusion-7c-modular'
-        working-directory: fusion-preview-src
-        run: |
-          node --check app.js
-          npm test
-      - name: Assemble legacy root, v2 and fusion preview
-        run: |
-          mkdir -p _site/v2
-          git -C current archive HEAD | tar -xf - -C _site
-          git -C reboot-src archive HEAD | tar -xf - -C _site/v2
-          if [ -d fusion-preview-src ]; then
-            mkdir -p _site/v2/fusion-preview
-            git -C fusion-preview-src archive HEAD | tar -xf - -C _site/v2/fusion-preview
-          fi
-          rm -rf _site/.old _site/.github _site/v2/.old _site/v2/.github _site/v2/fusion-preview/.old _site/v2/fusion-preview/.github
+          mkdir -p _site
+          git archive HEAD | tar -xf - -C _site
+          rm -rf _site/.github _site/tests _site/docs
+          rm -f _site/.gitignore _site/server.js _site/package.json _site/bun.lock _site/metadata.json
           touch _site/.nojekyll
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -78,10 +44,10 @@ jobs:
           path: _site
   deploy:
     needs: build
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
       - name: Deploy Pages artifact
         id: deployment

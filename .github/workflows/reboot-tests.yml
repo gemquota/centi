@@ -1,9 +1,11 @@
-name: Reboot regression
+name: Centi regression
+
 on:
   push:
-    branches: ['reboot/**']
+    branches: [main]
   pull_request:
-    branches: [main, reboot/parity-25, reboot/regulatory-expression]
+    branches: [main]
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,5 +14,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --check app.js
+      - run: npm run build
       - run: npm test

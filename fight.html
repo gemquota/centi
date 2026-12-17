@@ -3719,7 +3719,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       if (this.parryCooldown > 0) {
         return allowQueue ? this.queueOrLock("parry", "act-guard", this.parryCooldown) : "locked";
       }
-      this.parryTimer = 42; // generous window aligned with slower strikes
+      this.parryTimer = 54; // ~0.9s window, with a longer follow-up riposte opportunity
       this.parryCooldown = 66;
       sound.playClink();
       spawnDistortedAttackPulse(this.x, this.y, this.z + 8, this.headRadius * 2.8, "#ffd32a", "#38f2c7", false);
@@ -7352,7 +7352,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
           triggerHitstop(5, "#ffd32a");
           if (target.isPlayer) {
             triggerButtonPulse("act-guard", "contact", "#ffd32a", "#38f2c7");
-            target.openComboWindow("parry", 95);
+            target.openComboWindow("parry", 125);
             target.registerComboHit("PERFECT PARRY", false);
           }
         }
@@ -9085,9 +9085,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     }
 
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x0a1420,
-      roughness: 0.62,
-      metalness: 0.2
+      color: 0x0d1b28,
+      roughness: 0.82,
+      metalness: 0.08
     });
 
     if (CONFIG.arenaType === "square" || CONFIG.arenaType === "deadsquare") {
@@ -9101,17 +9101,17 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
       // Tactical Grid overlay across 4x arena
       const gridDivs = Math.max(16, Math.round((sq * 2) / 140));
-      const grid = new THREE.GridHelper(sq * 2, gridDivs, 0x1d4056, 0x112534);
+      const grid = new THREE.GridHelper(sq * 2, gridDivs, 0x2b6075, 0x183444);
       grid.position.y = 0.35;
       threeArenaGroup.add(grid);
 
       // Boundary Walls
       const wallMat = new THREE.MeshStandardMaterial({
-        color: CONFIG.arenaType === "deadsquare" ? 0x2b0d14 : 0x142838,
+        color: CONFIG.arenaType === "deadsquare" ? 0x3d1420 : 0x1b3b4c,
         roughness: 0.4,
         metalness: 0.5
       });
-      const wallH = 95, wallT = 24;
+      const wallH = 135, wallT = 24;
       const wallNorth = new THREE.Mesh(new THREE.BoxGeometry(sq * 2 + wallT * 2, wallH, wallT), wallMat);
       wallNorth.position.set(0, wallH / 2, -sq - wallT / 2);
       wallNorth.castShadow = true;
@@ -9125,6 +9125,21 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       wallEast.position.set(sq + wallT / 2, wallH / 2, 0);
       wallEast.castShadow = true;
       threeArenaGroup.add(wallNorth, wallSouth, wallWest, wallEast);
+      const boundaryRailMat = new THREE.MeshBasicMaterial({
+        color: CONFIG.arenaType === "deadsquare" ? 0xff4757 : 0x38f2c7,
+        transparent: true,
+        opacity: 0.82
+      });
+      const railY = wallH + 2;
+      const railNorth = new THREE.Mesh(new THREE.BoxGeometry(sq * 2 + wallT * 2, 4, 5), boundaryRailMat);
+      railNorth.position.set(0, railY, -sq - wallT / 2);
+      const railSouth = new THREE.Mesh(new THREE.BoxGeometry(sq * 2 + wallT * 2, 4, 5), boundaryRailMat);
+      railSouth.position.set(0, railY, sq + wallT / 2);
+      const railWest = new THREE.Mesh(new THREE.BoxGeometry(5, 4, sq * 2), boundaryRailMat);
+      railWest.position.set(-sq - wallT / 2, railY, 0);
+      const railEast = new THREE.Mesh(new THREE.BoxGeometry(5, 4, sq * 2), boundaryRailMat);
+      railEast.position.set(sq + wallT / 2, railY, 0);
+      threeArenaGroup.add(railNorth, railSouth, railWest, railEast);
 
       // Dead Squares 3D Hazard Zones
       if (CONFIG.arenaType === "deadsquare") {
@@ -9133,7 +9148,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
           const zMat = new THREE.MeshBasicMaterial({
             color: zone.isCenter ? 0xff4757 : 0xffa502,
             transparent: true,
-            opacity: 0.38,
+            opacity: zone.isCenter ? 0.25 : 0.17,
             polygonOffset: true,
             polygonOffsetFactor: -2,
             polygonOffsetUnits: -2
@@ -9141,7 +9156,21 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
           const zMesh = new THREE.Mesh(zGeo, zMat);
           zMesh.rotation.x = -Math.PI / 2;
           zMesh.position.set((zone.x + zone.w / 2) - ARENA.cx, 0.55, (zone.y + zone.h / 2) - ARENA.cy);
-          threeArenaGroup.add(zMesh);
+          zMesh.renderOrder = 2;
+          const zEdge = new THREE.LineSegments(
+            new THREE.EdgesGeometry(zGeo),
+            new THREE.LineBasicMaterial({
+              color: zone.isCenter ? 0xff7186 : 0xffc15a,
+              transparent: true,
+              opacity: 0.96,
+              depthTest: false
+            })
+          );
+          zEdge.rotation.x = -Math.PI / 2;
+          zEdge.position.copy(zMesh.position);
+          zEdge.position.y += 1.5;
+          zEdge.renderOrder = 4;
+          threeArenaGroup.add(zMesh, zEdge);
         }
       }
     } else {

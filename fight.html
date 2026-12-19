@@ -2101,6 +2101,7 @@
   </div>
 </aside>
 
+<script src="replay.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -2982,7 +2983,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       if (this.isPlayer) addScreenShake(intensity * 3.5);
     }
 
-    snapTailFrom(breakIdx) {
+    snapTailFrom(breakIdx, source = "combat") {
       if (breakIdx < 1 || breakIdx >= this.segments.length) return [];
       const severed = this.segments.splice(breakIdx);
       this.legs.splice(breakIdx);
@@ -2999,6 +3000,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         spawnArmorShards(s.x, s.y, s.z, 2, `hsl(${this.traits.hue}, 60%, 40%)`);
       }
 
+      recordBalance("loss", this.name, source, severed.length);
       logCombatEvent(`<b class="crimson">${this.name}</b> lost <b class="crimson">${severed.length}</b> segments!`, "crimson");
       return severed;
     }
@@ -3229,7 +3231,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       if (this.autotomyCooldown > 0 || this.segments.length <= 4 || this.isBurrowed) return "locked";
       this.autotomyCooldown = 90;
       const breakIdx = Math.max(3, this.segments.length - 3);
-      const dropped = this.snapTailFrom(breakIdx);
+      const dropped = this.snapTailFrom(breakIdx, "autotomy");
       if (dropped.length) {
         spawnMeatBurst(dropped);
         this.jawLatch = null;
@@ -4048,6 +4050,14 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   }
 
   // --- GLOBAL STATE CONTAINERS ---
+  // Balance telemetry (segment loss/regrowth by source). Always on;
+  // recording only, no gameplay effect. See replay.js.
+  const BALANCE = window.CentiReplay ? window.CentiReplay.createTelemetry() : null;
+  let simStep = 0;
+  function recordBalance(kind, fighter, source, segments) {
+    if (BALANCE) BALANCE.record({ step: simStep, kind, fighter, source, segments });
+  }
+
   let centipedes = [];
   let meatChunks = [];
   let fruitPods = [];
@@ -6041,9 +6051,16 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     hitstopTimer = 0;
     contactFlash.alpha = 0;
 
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    // Replay pins the viewport so arena geometry is part of the recording,
+    // not of whichever device happens to play it back.
+    const vp = window.__centiViewportOverride;
+    const width = vp ? vp.w : window.innerWidth;
+    const height = vp ? vp.h : window.innerHeight;
     updateArenaDimensions(width, height);
+    nextId = 100;
+    simStep = 0;
+    for (const k in STATS) STATS[k] = 0;
+    if (BALANCE) BALANCE.reset();
 
     // 1. Spawn Player (Crimson Titan)
     const player = new Centipede(
@@ -6105,6 +6122,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   // --- UNIFIED PHYSICS ENGINE STEP ---
   function updatePhysics(dt) {
     if (CONFIG.paused) return;
+    simStep++;
 
     // Tactile Impact Flash decay & Hitstop freeze-frames (makes heavy/melee/parry hits feel viscerally crunchy)
     if (contactFlash.alpha > 0) {
@@ -7207,6 +7225,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
                 c.mutualRoll = null;
                 STATS.kills++;
                 sound.playSnapBurst();
+                recordBalance("death", c.name, zone.label, c.segments.length);
                 logCombatEvent(`☠️ <b class="crimson">${c.name}</b> was CONSUMED by <b>${zone.label}</b>!`, "crimson");
                 const allDropped = c.segments.slice();
                 spawnMeatBurst(allDropped);
@@ -7222,7 +7241,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
                   // Hazards erode the tail gradually instead of amputating half the body at once.
                   const breakIdx = Math.max(sIdx, c.segments.length - 2);
                   c.hazardSeverCooldown = 70;
-                  const dropped = c.snapTailFrom(breakIdx);
+                  const dropped = c.snapTailFrom(breakIdx, zone.label);
                   spawnMeatBurst(dropped);
                   STATS.segmentsSevered += dropped.length;
                   sound.playSnapBurst();
@@ -7486,7 +7505,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
           }
 
           if (seg.hp <= 0 && target.segments.length > 1 && sIdx > 0) {
-            const dropped = target.snapTailFrom(sIdx);
+            const dropped = target.snapTailFrom(sIdx, "combat:" + (attacker.name || "unknown"));
             spawnMeatBurst(dropped);
             STATS.segmentsSevered += dropped.length;
             contactKind = "kill";
@@ -7725,6 +7744,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
               rightFoot: { x: lastSeg.x, y: lastSeg.y, planted: true },
               phase: c.segments.length * 0.4
             });
+            recordBalance("regrowth", c.name, "regrowth:meat", 1);
             c.maxHealth += 25 * CONFIG.armorBuff;
             c.currentHp += 30;
             sound.playCarnivory();
@@ -10612,6 +10632,128 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     if (el) el.innerHTML = "";
   });
 
+
+  // --- DETERMINISTIC REPLAY HARNESS (see replay.js, docs/REPLAY.md) ---
+  // Recording/playback run physics at fixed dt=1 under a seeded RNG and a
+  // virtual clock. Normal play is untouched: variable dt, real clock.
+  const REPLAY_STATE = { mode: null, seed: null, frames: [], det: null, accumulator: 0, expectedOutcome: null };
+
+  function currentOutcome() {
+    return window.CentiReplay.outcomeFromFighters(centipedes, STATS);
+  }
+
+  function beginDeterministic(seed, viewport) {
+    REPLAY_STATE.det = window.CentiReplay.installDeterminism(seed);
+    window.__centiViewportOverride = viewport || { w: window.innerWidth, h: window.innerHeight };
+    resetArena();
+    CONFIG.paused = false;
+  }
+
+  function endDeterministic() {
+    if (REPLAY_STATE.det) REPLAY_STATE.det.restore();
+    REPLAY_STATE.det = null;
+    window.__centiViewportOverride = null;
+  }
+
+  // Synchronous replay: seed + recorded frames -> outcome + telemetry.
+  // Used by verification and by "verify replay" in the UI. Divergence is
+  // reported with the differing fields named; never claimed exact.
+  function runReplay(replay) {
+    const frames = replay.frames || [];
+    const steps = replay.steps != null ? replay.steps : frames.length;
+    const prevArena = CONFIG.arenaType;
+    if (replay.arena) CONFIG.arenaType = replay.arena;
+    beginDeterministic(replay.seed >>> 0, replay.viewport);
+    for (let i = 0; i < steps; i++) {
+      if (frames[i]) window.CentiReplay.applyInput(INPUT, frames[i]);
+      REPLAY_STATE.det.advance(1);
+      updatePhysics(1);
+    }
+    const outcome = currentOutcome();
+    const summary = BALANCE ? BALANCE.summarize() : null;
+    endDeterministic();
+    CONFIG.arenaType = prevArena;
+    const comparison = replay.outcome
+      ? window.CentiReplay.compareOutcomes(replay.outcome, outcome)
+      : null;
+    return { outcome, telemetry: summary, comparison, steps, seed: replay.seed >>> 0 };
+  }
+
+  function startRecording(seed) {
+    const useSeed = (seed != null ? seed : Math.floor(Math.random() * 0xffffffff)) >>> 0;
+    REPLAY_STATE.mode = "record";
+    REPLAY_STATE.seed = useSeed;
+    REPLAY_STATE.frames = [];
+    REPLAY_STATE.accumulator = 0;
+    beginDeterministic(useSeed, null);
+    logCombatEvent(`<b>Replay recording:</b> seed ${useSeed}, fixed-step.`, "accent");
+    return useSeed;
+  }
+
+  function stopRecording() {
+    if (REPLAY_STATE.mode !== "record") return null;
+    const replay = {
+      version: window.CentiReplay.REPLAY_VERSION,
+      seed: REPLAY_STATE.seed,
+      arena: CONFIG.arenaType,
+      viewport: { w: window.innerWidth, h: window.innerHeight },
+      steps: REPLAY_STATE.frames.length,
+      frames: REPLAY_STATE.frames,
+      outcome: currentOutcome(),
+      telemetry: BALANCE ? BALANCE.summarize() : null
+    };
+    REPLAY_STATE.mode = null;
+    endDeterministic();
+    return replay;
+  }
+
+  function downloadText(name, text, type) {
+    const blob = new Blob([text], { type: type || "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  window.CentiHarness = {
+    runReplay,
+    startRecording,
+    stopRecording,
+    balanceSummary: () => (BALANCE ? BALANCE.summarize() : null),
+    balanceExport: (meta) => window.CentiReplay.formatBalanceExport(
+      BALANCE.summarize(), Object.assign({ seed: REPLAY_STATE.seed, steps: simStep, arena: CONFIG.arenaType }, meta || {})),
+    outcome: currentOutcome,
+    state: () => ({ mode: REPLAY_STATE.mode, seed: REPLAY_STATE.seed, step: simStep,
+      fighters: centipedes.map(c => ({ name: c.name, segments: c.segments.length, dead: !!c.dead })) })
+  };
+
+  // Minimal UI: record / stop+download replay / download balance export.
+  (function replayUI() {
+    const bar = document.createElement("div");
+    bar.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:9999;display:flex;gap:6px;font:12px monospace";
+    const mk = (label, fn) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.style.cssText = "background:#111c;color:#38f2c7;border:1px solid #38f2c7;border-radius:6px;padding:6px 8px;cursor:pointer";
+      b.addEventListener("click", fn);
+      bar.appendChild(b);
+      return b;
+    };
+    const recBtn = mk("● REC replay", () => {
+      if (REPLAY_STATE.mode === "record") {
+        const replay = stopRecording();
+        recBtn.textContent = "● REC replay";
+        if (replay) downloadText(`centi-replay-seed${replay.seed}.json`, JSON.stringify(replay), "application/json");
+      } else {
+        startRecording();
+        recBtn.textContent = "■ STOP + save";
+      }
+    });
+    mk("Balance export", () => downloadText("centi-balance.md", window.CentiHarness.balanceExport(), "text/markdown"));
+    document.body.appendChild(bar);
+  })();
+
   // --- MAIN LOOP ---
   let lastTime = performance.now();
   let frameCount = 0;
@@ -10630,7 +10772,19 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       fpsTimer = 0;
     }
 
-    updatePhysics(dt);
+    if (REPLAY_STATE.mode === "record") {
+      // Fixed-step: one recorded input frame per physics step, however
+      // the display refreshes. Cap catch-up so a stall can't spiral.
+      REPLAY_STATE.accumulator = Math.min(REPLAY_STATE.accumulator + dt, 4);
+      while (REPLAY_STATE.accumulator >= 1) {
+        REPLAY_STATE.accumulator -= 1;
+        REPLAY_STATE.frames.push(window.CentiReplay.snapshotInput(INPUT));
+        REPLAY_STATE.det.advance(1);
+        updatePhysics(1);
+      }
+    } else {
+      updatePhysics(dt);
+    }
 
     if (CONFIG.viewMode === "3d") {
       render3D();

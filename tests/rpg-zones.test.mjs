@@ -24,3 +24,14 @@ test("zone gate helpers map exits to the opposite entry edge", () => {
   assert.deepEqual(zoneEntryPoint("west", 1000), {x:-720,y:0});
   assert.equal(findZoneExit(RPG_ZONES[0], "east").to, "glassfen");
 });
+
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+test("RPG entry point inline module parses", () => {
+  const html = readFileSync(new URL("../rpg.html", import.meta.url), "utf8");
+  const match = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+  assert.ok(match, "rpg.html must contain its module script");
+  const source = match[1].replace(/^\\s*import\\s+.*?;\\s*$/gm, "");
+  assert.doesNotThrow(() => new vm.Script(source, {filename:"rpg.html"}));
+});

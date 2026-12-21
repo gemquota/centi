@@ -26,7 +26,7 @@ test("tunnel collision permits corridor travel and blocks movement through walls
  const a=corridor.points[0],b=corridor.points[1];
  const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
  assert.equal(resolveRpgTunnelPosition(zone,mid.x,mid.y,18,1400).collided,false);
- const outside=resolveRpgTunnelPosition(zone,mid.x+0,y=mid.y+900,18,1400);
+ const outside=resolveRpgTunnelPosition(zone,mid.x+900,mid.y+900,18,1400);
  assert.equal(outside.collided,true);
 });
 

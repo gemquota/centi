@@ -4203,7 +4203,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   const canvas3D = document.getElementById("three-canvas");
 
   function resizeCanvases() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
     canvas2D.width = window.innerWidth * dpr;
     canvas2D.height = window.innerHeight * dpr;
     ctx2D.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -8980,6 +8980,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
   let threeEntitiesGroup = null;
   let threeCamInitialized = false;
   let threeSharedGeos = null;
+  let lastTransient3DSync = 0;
   const _camTarget3D = new THREE.Vector3();
   const _prevCamTarget3D = new THREE.Vector3();
   const _camDelta3D = new THREE.Vector3();
@@ -9036,7 +9037,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     const tz = player ? ((player.y + (nearestThreat?.y ?? player.y)) * 0.5 - ARENA.cy) : 0;
     const heading = player ? player.heading : 0;
     const combatSpan = player && nearestThreat ? dist(player.x, player.y, nearestThreat.x, nearestThreat.y) : 0;
-    const cameraDistance = clamp(740 + combatSpan * 0.34, 740, 1180);
+    const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.18 : 1;
+    const cameraDistance = clamp((410 + combatSpan * 0.62) * portraitFactor, 410, 900);
 
     threeControls.target.set(tx, ty, tz);
     _prevCamTarget3D.copy(threeControls.target);
@@ -9091,10 +9093,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     threeRenderer.outputColorSpace = THREE.SRGBColorSpace;
     threeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     threeRenderer.toneMappingExposure = 1.12;
-    threeRenderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    const renderPixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.35);
+    threeRenderer.setPixelRatio(renderPixelRatio);
     threeRenderer.setSize(window.innerWidth, window.innerHeight);
-    threeRenderer.shadowMap.enabled = !isSoftwareGl;
-    threeRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Large shadow maps are disproportionately expensive on mobile GPUs.
+    threeRenderer.shadowMap.enabled = !isSoftwareGl && window.innerWidth >= 900;
+    threeRenderer.shadowMap.type = THREE.PCFShadowMap;
 
     // Studio Environment Reflections
     try {
@@ -9108,9 +9112,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     // Studio Lights sized for 4x arena
     const dirLight = new THREE.DirectionalLight(0xfff5e6, 2.0);
     dirLight.position.set(450, 950, 550);
-    dirLight.castShadow = !isSoftwareGl;
-    dirLight.shadow.mapSize.width = isSoftwareGl ? 1024 : 2048;
-    dirLight.shadow.mapSize.height = isSoftwareGl ? 1024 : 2048;
+    dirLight.castShadow = threeRenderer.shadowMap.enabled;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
     dirLight.shadow.camera.near = 50;
     dirLight.shadow.camera.far = 4200;
     dirLight.shadow.camera.left = -1800;
@@ -9311,6 +9315,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
       }
       update3DCentipedeGroup(group, c);
     }
+
+    // Transient effects are intentionally refreshed at ~8 Hz, not every render.
+    // Rebuilding every frame created and disposed hundreds of GPU resources per second.
+    const transientNow = performance.now();
+    if (transientNow - lastTransient3DSync < 120) return;
+    lastTransient3DSync = transientNow;
 
     // Clear dynamic 3D transient meshes and dispose geometry + material
     while (threeEntitiesGroup.children.length > 0) {
@@ -9975,11 +9985,14 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         threeControls.target.lerp(_camTarget3D, 0.1);
         _camDelta3D.subVectors(threeControls.target, _prevCamTarget3D);
         threeCamera.position.add(_camDelta3D);
-        const desiredFrameDistance = clamp(740 + combatSpan * 0.34, 740, 1180);
+        const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.18 : 1;
+        const desiredFrameDistance = clamp((410 + combatSpan * 0.62) * portraitFactor, 410, 900);
         _camOffset3D.subVectors(threeCamera.position, threeControls.target);
         const currentFrameDistance = _camOffset3D.length();
-        if (currentFrameDistance < desiredFrameDistance) {
-          _camOffset3D.setLength(currentFrameDistance + (desiredFrameDistance - currentFrameDistance) * 0.035);
+        if (currentFrameDistance > 1) {
+          // Pull in as well as push out; the old camera only ever zoomed farther away.
+          const nextDistance = currentFrameDistance + (desiredFrameDistance - currentFrameDistance) * 0.045;
+          _camOffset3D.setLength(nextDistance);
           threeCamera.position.copy(threeControls.target).add(_camOffset3D);
         }
         threeControls.update();

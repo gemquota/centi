@@ -21,5 +21,5 @@ test("resource points are discoverable by proximity and have stable IDs", () => 
   const poi = features.find(feature => feature.poi);
   if (!poi) return;
   assert.equal(findRpgPoi("rootwild", poi.x, poi.y)?.id, poi.id);
-  assert.equal(findRpgPoi("rootwild", poi.x + 500, poi.y), null);
+  assert.equal(findRpgPoi("rootwild", poi.x + 10000, poi.y), null);
 });

@@ -10712,7 +10712,7 @@ let rpgState={xp:0,level:1,skillPoints:0,zone:"rootwild",spec:null,talents:{},zo
 try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1)rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["rootwild"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone}}catch(_){ }
 let rpgLastKills=STATS.kills;
 
-let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGathered=false,rpgTutorialEnemy=null;
+let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialEnemy=null;
 const RPG_TUTORIAL_STEPS=[
  {title:"Wake beneath the roots",copy:"Drag on the left side of the screen to move. Follow the carved passage and travel a short distance.",ready:()=>rpgTutorialMove>180,button:"Continue"},
  {title:"Learn to vault",copy:"Use the large JUMP button above your main attack. A small vault clears obstacles and gaps.",ready:()=>rpgTutorialJumped,button:"Continue"},

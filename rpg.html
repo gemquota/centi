@@ -1726,11 +1726,14 @@
 .rpg-panel{position:fixed;z-index:100;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(540px,calc(100vw - 24px));max-height:min(76vh,700px);overflow:auto;padding:16px;border:1px solid #477c7d;border-radius:16px;background:rgba(5,14,20,.97);box-shadow:0 20px 80px #000c;color:#e8f5f3;font:12px system-ui;display:none}.rpg-panel.open{display:block}.rpg-panel h2{margin:0 0 8px;font-size:18px}.rpg-panel p{color:#a9c4c1;line-height:1.45}.rpg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rpg-card{padding:10px;border:1px solid #294b50;border-radius:10px;background:#0d2028}.rpg-card strong{display:block;margin-bottom:4px}.rpg-card small{display:block;color:#9dbab6;line-height:1.4;margin-bottom:8px}.rpg-panel .rpg-close{float:right}.rpg-panel button:disabled{opacity:.38}.rpg-toast{position:fixed;z-index:120;top:76px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:30px;background:#143c36;border:1px solid #56d7b5;color:#dffff5;font:800 12px system-ui;opacity:0;pointer-events:none;transition:opacity .2s}.rpg-toast.show{opacity:1}
 @media(max-width:768px){#rpg-hud{top:8px;left:8px;width:min(230px,calc(100vw - 16px));padding:8px 9px}#rpg-hud .rpg-actions button{padding:6px 8px}.rpg-panel{max-height:78vh;padding:12px}#act-vault{right:12px!important;bottom:108px!important;width:66px;height:66px}}
 
+
+#rpg-tutorial{position:fixed;z-index:130;top:104px;left:50%;transform:translateX(-50%);width:min(390px,calc(100vw - 28px));padding:14px 16px;border:1px solid rgba(139,220,145,.5);border-radius:16px;background:rgba(7,20,17,.94);box-shadow:0 12px 40px #0009;backdrop-filter:blur(12px);color:#e8ffe9;display:none;pointer-events:auto}#rpg-tutorial.show{display:block}#rpg-tutorial .eyebrow{font:800 10px ui-monospace,monospace;letter-spacing:.16em;color:#8bdc91}#rpg-tutorial h3{font:800 17px system-ui;margin:5px 0}#rpg-tutorial p{font:13px/1.45 system-ui;color:#b7d4bf;margin:0 0 10px}#rpg-tutorial .row{display:flex;gap:8px;align-items:center}#rpg-tutorial button{border:1px solid #5b9b6c;border-radius:10px;background:#214c32;color:#effff0;font:800 12px system-ui;padding:9px 12px}#rpg-tutorial button:disabled{opacity:.38}#rpg-tutorial .skip{background:transparent;border-color:#385344;color:#9db9a4}
 </style>
 </head>
 <body>
 <div id="rpg-hud" aria-live="polite"><div class="rpg-head"><span>🦂 CENTI: WILDS</span><span id="rpg-level">LVL 1</span></div><div class="rpg-zone" id="rpg-zone-name">THE ROOTWILD · SAFE FRONTIER</div><div class="rpg-xp"><i id="rpg-xp-fill"></i></div><div class="rpg-meta"><span id="rpg-xp-label">0 / 100 XP</span><span id="rpg-points">0 talent points</span></div><div class="rpg-actions"><button id="rpg-world-btn">WORLD MAP</button><button id="rpg-skills-btn">SKILLS</button><button id="rpg-char-btn">EVOLUTION</button></div></div>
 <div class="rpg-toast" id="rpg-toast"></div>
+<div id="rpg-tutorial"><div class="eyebrow" id="rpg-tutorial-step">FIELD GUIDE · 01 / 05</div><h3 id="rpg-tutorial-title">Wake beneath the roots</h3><p id="rpg-tutorial-copy">Move through the tunnel.</p><div class="row"><button id="rpg-tutorial-next" disabled>Continue</button><button class="skip" id="rpg-tutorial-skip">Skip guide</button></div></div>
 <div class="rpg-panel" id="rpg-world-panel"><button class="rpg-close" data-rpg-close>✕</button><h2>World regions</h2><p>Each region is an independent zone module with its own encounter roster, level range and rewards. Clear threats, gather experience, then push into harsher territory.</p><div class="rpg-grid" id="rpg-zone-list"></div></div>
 <div class="rpg-panel" id="rpg-skills-panel"><button class="rpg-close" data-rpg-close>✕</button><h2>Combat disciplines</h2><p>Spend talent points to evolve the combat body. Nodes are persistent and their effects apply to the existing fighting engine.</p><div class="rpg-grid" id="rpg-talent-list"></div></div>
 <div class="rpg-panel" id="rpg-char-panel"><button class="rpg-close" data-rpg-close>✕</button><h2>Specialisation</h2><p>Choose a biological combat doctrine. Your choice changes the bonuses that shape your build.</p><div class="rpg-grid" id="rpg-spec-list"></div></div>
@@ -2122,7 +2125,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RPG_ZONES } from './rpg/zones/registry.js';
 import { oppositeZoneSide, zoneEntryPoint } from './rpg/world/traversal.js';
-import { drawRpgTerrain, findRpgPoi, getRpgTerrainFeatures, resolveRpgObstacle, findRpgHazard } from './rpg/world/terrain.js';
+import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPosition } from './rpg/world/tunnels.js';
 
 (function() {
   // --- ORGANIC FOLEY AUDIO SYNTHESIZER ---
@@ -5659,6 +5662,7 @@ import { drawRpgTerrain, findRpgPoi, getRpgTerrainFeatures, resolveRpgObstacle, 
 
   // Canvas Mouse / Tap Targeting (Auto-Targeting & Lock-on Pursuit)
   function handleArenaTap(worldX, worldY) {
+    if (rpgTryCollectPoi(worldX, worldY)) return;
     const player = centipedes.find(c => c.isPlayer);
     if (!player || player.dead) return;
 
@@ -6560,7 +6564,12 @@ import { drawRpgTerrain, findRpgPoi, getRpgTerrainFeatures, resolveRpgObstacle, 
           }
         }
 
-        if (nearestTarget) {
+        if (c.rpgPassive && nearestTarget && minDist > (c.rpgAggroRadius || 320)) {
+          // Regional creatures remain indifferent until the player enters their territory.
+          targetHeading = c.heading;
+          targetSpeed = 0;
+          wantsMove = false;
+        } else if (nearestTarget) {
           const dx = nearestTarget.x - c.x;
           const dy = nearestTarget.y - c.y;
           const toTarget = Math.atan2(dy, dx);
@@ -7841,8 +7850,8 @@ import { drawRpgTerrain, findRpgPoi, getRpgTerrainFeatures, resolveRpgObstacle, 
     const livingFighters = centipedes.filter(c => !c.dead);
     const camFocus = livingFighters.find(c => c.isPlayer) || livingFighters[0];
     if (camFocus) {
-      const nearestThreat = livingFighters.filter(c => c !== camFocus)
-        .sort((a, b) => dist(camFocus.x, camFocus.y, a.x, a.y) - dist(camFocus.x, camFocus.y, b.x, b.y))[0];
+      // RPG camera stays player-centred; sorting every living enemy every frame was wasted work.
+      const nearestThreat = null;
       const combatSpan = nearestThreat ? dist(camFocus.x, camFocus.y, nearestThreat.x, nearestThreat.y) : 0;
       const focusX = nearestThreat ? (camFocus.x + nearestThreat.x) * 0.5 : camFocus.x;
       const focusY = nearestThreat ? (camFocus.y + nearestThreat.y) * 0.5 : camFocus.y;
@@ -7913,7 +7922,7 @@ import { drawRpgTerrain, findRpgPoi, getRpgTerrainFeatures, resolveRpgObstacle, 
 
       ctx2D.save();
       ctx2D.clip();
-      drawArenaGrid2D(ctx2D, sq);
+      // RPG terrain is a carved tunnel network, not an arena grid.
       ctx2D.restore();
 
       // Render Dead Squares with animated hazard striping & text
@@ -10666,6 +10675,7 @@ import { drawRpgTerrain, findRpgPoi, getRpgTerrainFeatures, resolveRpgObstacle, 
 
     updatePhysics(dt);
     rpgTickEnvironment(dt);
+    rpgTickTutorial(dt);
     rpgTickTraversal();
 
     if (CONFIG.viewMode === "3d") {
@@ -10698,44 +10708,139 @@ const RPG_SPECS = [
  {id:"wraith",name:"Wraith",desc:"Mobile ambusher. +18% speed, -6% maximum vitality.",apply:p=>{p.traits.speed=(p.traits.speed||1)*1.18;p.maxHealth*=.94;p.currentHp=Math.min(p.currentHp,p.maxHealth)}}
 ];
 const RPG_KEY="centi-rpg-profile-v1";
-let rpgState={xp:0,level:1,skillPoints:0,zone:"rootwild",spec:null,talents:{},zoneKills:0,discoveredZones:["rootwild"],collectedResources:[]};
-try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1)rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["rootwild"],collectedResources:saved.data?.collectedResources||[]}}catch(_){ }
+let rpgState={xp:0,level:1,skillPoints:0,zone:"rootwild",spec:null,talents:{},zoneKills:0,discoveredZones:["rootwild"],collectedResources:[],tutorialDone:false};
+try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1)rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["rootwild"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone}}catch(_){ }
 let rpgLastKills=STATS.kills;
+
+let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialEnemy=null;
+const RPG_TUTORIAL_STEPS=[
+ {title:"Wake beneath the roots",copy:"Drag on the left side of the screen to move. Follow the carved passage and travel a short distance.",ready:()=>rpgTutorialMove>180,button:"Continue"},
+ {title:"Learn to vault",copy:"Use the large JUMP button above your main attack. A small vault clears obstacles and gaps.",ready:()=>rpgTutorialJumped,button:"Continue"},
+ {title:"Test your mandibles",copy:"Tap the large primary attack button once. You do not need to fight everything you meet.",ready:()=>rpgTutorialAttacked,button:"Continue"},
+ {title:"Gather a living cache",copy:"Tap the glowing resource in the chamber near you. Resources restore vitality and grant experience.",ready:()=>rpgTutorialGathered,button:"Continue"},
+ {title:"One deliberate fight",copy:"A lone root scavenger is guarding the passage. Approach it and defeat it to finish the field guide.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Finish guide"}
+];
+let rpgTutorialRenderKey="";
+function rpgTutorialRender(){
+ const panel=document.getElementById("rpg-tutorial");if(!panel)return;
+ if(rpgState.tutorialDone){panel.classList.remove("show");rpgTutorialRenderKey="done";return}
+ const step=RPG_TUTORIAL_STEPS[rpgTutorialStep];if(!step)return;
+ const ready=!!step.ready(),key=rpgTutorialStep+":"+ready;
+ if(key===rpgTutorialRenderKey)return;rpgTutorialRenderKey=key;
+ panel.classList.add("show");
+ document.getElementById("rpg-tutorial-step").textContent="FIELD GUIDE · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 05";
+ document.getElementById("rpg-tutorial-title").textContent=step.title;
+ document.getElementById("rpg-tutorial-copy").textContent=step.copy;
+ const next=document.getElementById("rpg-tutorial-next");next.textContent=step.button;next.disabled=!ready;
+}
+function rpgTutorialSpawnEnemy(){
+ const zone=RPG_ZONES.find(z=>z.id==="rootwild"),map=getRpgTunnelMap(zone,ARENA.squareHalf),route=map.paths.find(path=>path.gate)||map.paths[0];
+ const point=route.points[Math.min(1,route.points.length-1)];
+ const foe=new Centipede(nextId++,"Root Scavenger",ARENA.cx+point.x,ARENA.cy+point.y,8,{hue:104,size:.72,attack:.58,defense:.72,speed:.72,carnivory:.45});
+ foe.rpgPassive=true;foe.rpgAggroRadius=330;centipedes.push(foe);rpgTutorialEnemy=foe;
+}
+function rpgTutorialAdvance(){
+ if(rpgState.tutorialDone)return;
+ const step=RPG_TUTORIAL_STEPS[rpgTutorialStep];if(!step?.ready())return;
+ if(rpgTutorialStep===RPG_TUTORIAL_STEPS.length-1){
+  rpgState.tutorialDone=true;rpgSave();rpgAwardXP(110,"field guide completed");rpgTutorialRender();rpgToast("Field guide complete · the tunnels are yours");return;
+ }
+ rpgTutorialStep++;
+ if(rpgTutorialStep===RPG_TUTORIAL_STEPS.length-1)rpgTutorialSpawnEnemy();
+ rpgTutorialRender();
+}
+function rpgTickTutorial(dt){
+ if(rpgState.tutorialDone)return;
+ const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;
+ if(!rpgTutorialLastPos)rpgTutorialLastPos={x:p.x,y:p.y};
+ rpgTutorialMove+=Math.hypot(p.x-rpgTutorialLastPos.x,p.y-rpgTutorialLastPos.y);rpgTutorialLastPos={x:p.x,y:p.y};
+ if((p.z||0)>8)rpgTutorialJumped=true;
+ if(rpgTutorialStep===4&&rpgTutorialEnemy?.dead){/* combat objective satisfied */}
+ rpgTutorialRender();
+}
+document.getElementById("rpg-tutorial-next").addEventListener("click",rpgTutorialAdvance);
+document.getElementById("rpg-tutorial-skip").addEventListener("click",()=>{if(rpgTutorialEnemy)rpgTutorialEnemy.dead=true;rpgState.tutorialDone=true;rpgSave();rpgTutorialRender();rpgToast("Field guide skipped")});
+document.getElementById("act-vault").addEventListener("pointerdown",()=>{rpgTutorialJumped=true},{capture:true});
+document.getElementById("act-primary").addEventListener("pointerdown",()=>{rpgTutorialAttacked=true},{capture:true});
+
 function rpgSave(){try{localStorage.setItem(RPG_KEY,JSON.stringify({version:1,data:rpgState}))}catch(_){}}
 function rpgNeed(level){return Math.round(100*Math.pow(level,1.32))}
 function rpgToast(message){const el=document.getElementById("rpg-toast");if(!el)return;el.textContent=message;el.classList.add("show");clearTimeout(rpgToast.timer);rpgToast.timer=setTimeout(()=>el.classList.remove("show"),1900)}
 function rpgRefresh(){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES[0],need=rpgNeed(rpgState.level),xp=rpgState.xp;document.getElementById("rpg-level").textContent="LVL "+rpgState.level;document.getElementById("rpg-zone-name").textContent=zone.name.toUpperCase()+" · "+zone.tag.toUpperCase();document.getElementById("rpg-xp-label").textContent=xp+" / "+need+" XP";document.getElementById("rpg-xp-fill").style.width=Math.min(100,xp/need*100)+"%";document.getElementById("rpg-points").textContent=rpgState.skillPoints+" talent points"}
 function rpgAwardXP(amount,reason="Victory"){rpgState.xp+=Math.max(0,Math.round(amount));let leveled=0;while(rpgState.xp>=rpgNeed(rpgState.level)){rpgState.xp-=rpgNeed(rpgState.level);rpgState.level++;rpgState.skillPoints++;leveled++}rpgSave();rpgRefresh();rpgToast(leveled?"LEVEL UP · "+rpgState.level+" · +1 TALENT POINT":"+"+Math.round(amount)+" XP · "+reason)}
-let rpgHazardDamageTimer=0,rpgHazardToastAt=0;
+let rpgHazardToastAt=0;
 function rpgTickEnvironment(dt){
   const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;
   const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;
-  const nearby=getRpgTerrainFeatures(zone.id,{minX:p.x-150,minY:p.y-150,maxX:p.x+150,maxY:p.y+150});
-  for(const obstacle of nearby){if(!obstacle.solid)continue;const hit=resolveRpgObstacle(p.x,p.y,p.vx,p.vy,p.headRadius||18,obstacle);if(hit.collided){p.x=hit.x;p.y=hit.y;p.vx=hit.vx;p.vy=hit.vy;p.currentSpeed=Math.min(p.currentSpeed||0,1.2);p.isAutoNavigating=false;p.moveWaypoint=null;if(performance.now()-rpgHazardToastAt>1500){rpgHazardToastAt=performance.now();rpgToast("Blocked by terrain");}}}
-  const hazard=findRpgHazard(zone.id,p.x,p.y);if(!hazard){rpgHazardDamageTimer=0;return;}
-  const factor=hazard.kind==="spore"?.72:hazard.kind==="acid"?.94:hazard.kind==="vent"?.82:.9;
-  p.vx*=factor;p.vy*=factor;p.currentSpeed*=factor;
-  rpgHazardDamageTimer-=dt*16.6667;
-  if(rpgHazardDamageTimer<=0){
-    const damage=hazard.kind==="spore"?1.8:hazard.kind==="acid"?4.2:hazard.kind==="vent"?3.2:3.8;
-    p.currentHp=Math.max(0,p.currentHp-damage);p.health=Math.max(0,p.currentHp/Math.max(1,p.maxHealth));rpgHazardDamageTimer=480;
-    if(performance.now()-rpgHazardToastAt>1800){rpgHazardToastAt=performance.now();rpgToast(({spore:"Spore exposure",acid:"Corrosive ground",vent:"Scalding vent",thorn:"Void thorn damage"})[hazard.kind]);}
-    if(p.currentHp<=0){p.dead=true;p.health=0;p.releaseBackMount?.(false);rpgToast("Environmental hazard killed you");}
+  const localX=p.x-ARENA.cx,localY=p.y-ARENA.cy;
+  const hit=resolveRpgTunnelPosition(zone,localX,localY,p.headRadius||18,ARENA.squareHalf);
+  if(hit.collided){
+    p.x=ARENA.cx+hit.x;p.y=ARENA.cy+hit.y;
+    p.vx*=.35;p.vy*=.35;p.isAutoNavigating=false;p.moveWaypoint=null;
+    if(performance.now()-rpgHazardToastAt>1800){rpgHazardToastAt=performance.now();rpgToast("The tunnel wall blocks your path");}
   }
 }
-function rpgTryCollectPoi(x,y){const poi=findRpgPoi(rpgState.zone,x,y,76);if(!poi)return false;const player=centipedes.find(c=>c.isPlayer&&!c.dead);if(!player||Math.hypot(player.x-poi.x,player.y-poi.y)>112)return false;if(rpgState.collectedResources.includes(poi.id)){rpgToast("Already gathered");return true}rpgState.collectedResources.push(poi.id);const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(p){const heal=poi.kind==="fruit"||poi.kind==="root"||poi.kind==="pool";if(heal){p.currentHp=Math.min(p.maxHealth,p.currentHp+Math.max(8,p.maxHealth*.12));p.health=p.currentHp/p.maxHealth}}const xp=({fruit:18,root:24,spore:30,pool:28,ore:32,shard:42,relic:55})[poi.kind]||20;rpgAwardXP(xp,"resource discovered");rpgSave();return true}
+function rpgTryCollectPoi(x,y){
+  const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return false;
+  const poi=findRpgTunnelPoi(zone,x-ARENA.cx,y-ARENA.cy,82,ARENA.squareHalf);if(!poi)return false;
+  const player=centipedes.find(c=>c.isPlayer&&!c.dead);
+  if(!player||Math.hypot(player.x-(ARENA.cx+poi.x),player.y-(ARENA.cy+poi.y))>128)return false;
+  if(rpgState.collectedResources.includes(poi.id)){rpgTutorialGathered=true;rpgToast("Already gathered");return true}
+  rpgState.collectedResources.push(poi.id);
+  const heal=poi.kind==="fruit"||poi.kind==="root"||poi.kind==="pool";
+  if(heal){player.currentHp=Math.min(player.maxHealth,player.currentHp+Math.max(8,player.maxHealth*.12));player.health=player.currentHp/player.maxHealth}
+  const xp=({fruit:22,root:28,pool:30,ore:34,relic:46,shard:40})[poi.kind]||24;
+  rpgTutorialGathered=true;rpgAwardXP(xp,"tunnel cache discovered");rpgSave();return true;
+}
 function rpgOpen(id){document.querySelectorAll(".rpg-panel").forEach(p=>p.classList.remove("open"));document.getElementById(id)?.classList.add("open")}
 function rpgRenderZones(){const host=document.getElementById("rpg-zone-list");host.innerHTML="";const current=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES[0];for(const z of RPG_ZONES){const route=current.exits.find(e=>e.to===z.id),card=document.createElement("div");card.className="rpg-card";const known=rpgState.discoveredZones.includes(z.id);card.innerHTML="<strong>"+z.name+"</strong><small>"+z.tag+" · Recommended level "+z.level+"<br>"+z.desc+"<br>"+(z.id===current.id?"YOU ARE HERE":route?"Exit "+route.side.toUpperCase()+" · Gate requirement: level "+route.unlock:known?"Previously visited · No direct route":"Unexplored region")+"</small>";const b=document.createElement("button");b.textContent=z.id===current.id?"CURRENT REGION":route?"TRAVEL THROUGH WORLD GATE": "NO DIRECT ROUTE";b.disabled=z.id===current.id||!route||rpgState.level<route.unlock;b.addEventListener("click",()=>rpgToast("Find the "+route.side+" gate and travel on foot"));card.appendChild(b);host.appendChild(card)}}
 function rpgRenderTalents(){const host=document.getElementById("rpg-talent-list");host.innerHTML="";for(const t of RPG_TALENTS){const rank=rpgState.talents[t.id]||0,card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+t.branch+" · "+t.name+"</strong><small>"+t.desc+"<br>Rank "+rank+" / "+t.max+"</small>";const b=document.createElement("button");b.textContent=rank>=t.max?"MAX RANK":"UNLOCK · 1 POINT";b.disabled=rank>=t.max||rpgState.skillPoints<1;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before applying talents");return}rpgState.skillPoints--;rpgState.talents[t.id]=rank+1;t.apply(p);rpgSave();rpgRenderTalents();rpgRefresh();rpgToast(t.name+" upgraded")});card.appendChild(b);host.appendChild(card)}}
 function rpgRenderSpecs(){const host=document.getElementById("rpg-spec-list");host.innerHTML="";for(const s of RPG_SPECS){const card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+s.name+"</strong><small>"+s.desc+"</small>";const b=document.createElement("button");b.textContent=rpgState.spec===s.id?"ACTIVE":rpgState.spec?"SPECIALISATION LOCKED":"CHOOSE DOCTRINE";b.disabled=!!rpgState.spec;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before choosing");return}s.apply(p);rpgState.spec=s.id;rpgSave();rpgRenderSpecs();rpgToast(s.name+" specialisation chosen")});card.appendChild(b);host.appendChild(card)}}
 let rpgTransitionUntil=0,rpgGateNoticeAt=0;
 function rpgGatePosition(side){const d=ARENA.squareHalf*.82;return{x:ARENA.cx+(side==="east"?d:side==="west"?-d:0),y:ARENA.cy+(side==="south"?d:side==="north"?-d:0)}}
-function rpgEnterZone(id,entrySide=null){const zone=RPG_ZONES.find(z=>z.id===id);if(!zone||rpgState.level<zone.unlock)return;const p=centipedes.find(c=>c.isPlayer);if(!p){rpgToast("Player organism unavailable");return}for(const c of centipedes){if(c!==p){c.dead=true;c.releaseBackMount?.(false)}}centipedes=[p];const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,.60):{x:ARENA.cx,y:ARENA.cy};p.x=ARENA.cx+entry.x;p.y=ARENA.cy+entry.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;selectedFighter=p;const scale=1+(zone.level-1)*.075;for(let i=0;i<4;i++){const hue=(zone.hue+i*29)%360,traits={hue,size:(.86+i*.09)*scale,attack:(1.0+i*.08)*scale,defense:(.9+i*.1)*scale,speed:(1.0+i*.06),carnivory:.8};const foe=new Centipede(nextId++,zone.foes[i%zone.foes.length],ARENA.cx+Math.cos(i*Math.PI/2)*(210+i*28),ARENA.cy+Math.sin(i*Math.PI/2)*(170+i*24),12+i,traits);centipedes.push(foe)}rpgState.zone=id;rpgState.zoneKills=0;if(!rpgState.discoveredZones.includes(id))rpgState.discoveredZones.push(id);rpgSave();rpgRefresh();rpgRenderZones();document.querySelectorAll(".rpg-panel").forEach(x=>x.classList.remove("open"));camera2D.x=p.x;camera2D.y=p.y;camera2D.initialized=true;if(CONFIG.viewMode==="3d")resetThreeCamera(p);rpgTransitionUntil=performance.now()+1300;rpgToast("Entered "+zone.name)}
+function rpgEnterZone(id,entrySide=null){
+  const zone=RPG_ZONES.find(z=>z.id===id);if(!zone||rpgState.level<zone.unlock)return;
+  const p=centipedes.find(c=>c.isPlayer);if(!p){rpgToast("Player organism unavailable");return}
+  for(const c of centipedes){if(c!==p){c.dead=true;c.releaseBackMount?.(false)}}
+  centipedes=[p];meatChunks=[];fruitPods=[];
+  const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,.60):{x:0,y:0};
+  p.x=ARENA.cx+entry.x;p.y=ARENA.cy+entry.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;
+  p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;
+  rpgState.zone=id;rpgState.zoneKills=0;
+  const map=getRpgTunnelMap(zone,ARENA.squareHalf);
+  const shouldSpawn=zone.id!=="rootwild"||rpgState.tutorialDone;
+  if(shouldSpawn){
+    const route=map.paths.find(path=>path.gate)||map.paths[0];
+    const spawn=route.points[Math.min(1,route.points.length-1)];
+    const foe=new Centipede(nextId++,zone.foes[0],ARENA.cx+spawn.x,ARENA.cy+spawn.y,10,
+      {hue:zone.hue,size:.92,attack:.82,defense:1.0,speed:.82,carnivory:.65});
+    foe.rpgPassive=true;foe.rpgAggroRadius=340;centipedes.push(foe);
+  }
+  if(!rpgState.discoveredZones.includes(id))rpgState.discoveredZones.push(id);
+  rpgSave();rpgRefresh();rpgRenderZones();
+  document.querySelectorAll(".rpg-panel").forEach(x=>x.classList.remove("open"));
+  camera2D.x=p.x;camera2D.y=p.y;camera2D.initialized=true;
+  if(CONFIG.viewMode==="3d")resetThreeCamera(p);
+  rpgTransitionUntil=performance.now()+900;
+  rpgToast("Entered "+zone.name);
+}
+
 function rpgTickTraversal(){if(performance.now()<rpgTransitionUntil)return;const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;for(const exit of zone.exits){const gate=rpgGatePosition(exit.side);if(Math.hypot(p.x-gate.x,p.y-gate.y)>92)continue;if(rpgState.level<exit.unlock){if(performance.now()-rpgGateNoticeAt>1800){rpgGateNoticeAt=performance.now();rpgToast("Gate sealed · requires level "+exit.unlock)}return}rpgEnterZone(exit.to,oppositeZoneSide(exit.side));return}}
 function rpgDrawWorldGates(){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;for(const exit of zone.exits){const p=rpgGatePosition(exit.side),open=rpgState.level>=exit.unlock;ctx2D.save();ctx2D.translate(p.x,p.y);const pulse=(Math.sin(performance.now()*.004)+1)*.5;ctx2D.shadowBlur=open?22+12*pulse:8;ctx2D.shadowColor=open?"#66f4d0":"#e7a04a";ctx2D.strokeStyle=open?"rgba(102,244,208,.95)":"rgba(231,160,74,.8)";ctx2D.lineWidth=8;ctx2D.beginPath();ctx2D.arc(0,0,38+3*pulse,0,Math.PI*2);ctx2D.stroke();ctx2D.shadowBlur=0;ctx2D.fillStyle=open?"rgba(34,111,102,.28)":"rgba(120,75,35,.24)";ctx2D.beginPath();ctx2D.arc(0,0,29,0,Math.PI*2);ctx2D.fill();ctx2D.fillStyle=open?"#cafff0":"#ffd8a0";ctx2D.font="900 13px system-ui";ctx2D.textAlign="center";ctx2D.fillText(open?"⇢":"🔒",0,5);ctx2D.font="bold 11px system-ui";ctx2D.fillText((RPG_ZONES.find(z=>z.id===exit.to)?.name||exit.to).toUpperCase(),0,-55);ctx2D.font="10px system-ui";ctx2D.fillText(open?"WORLD GATE":"LEVEL "+exit.unlock,0,58);ctx2D.restore()}}
-function rpgDrawBiome(){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;const viewW=window.innerWidth/(camera2D.zoom||1),viewH=window.innerHeight/(camera2D.zoom||1);ctx2D.save();ctx2D.beginPath();ctx2D.rect(ARENA.cx-ARENA.squareHalf,ARENA.cy-ARENA.squareHalf,ARENA.squareHalf*2,ARENA.squareHalf*2);ctx2D.clip();drawRpgTerrain(ctx2D,zone.id,{minX:Math.max(ARENA.cx-ARENA.squareHalf,camera2D.x-viewW*.65),minY:Math.max(ARENA.cy-ARENA.squareHalf,camera2D.y-viewH*.65),maxX:Math.min(ARENA.cx+ARENA.squareHalf,camera2D.x+viewW*.65),maxY:Math.min(ARENA.cy+ARENA.squareHalf,camera2D.y+viewH*.65)},rpgState.collectedResources);ctx2D.restore();let seed=zone.id.split("").reduce((a,ch)=>((a*31)+ch.charCodeAt(0))>>>0,2166136261);const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};const extent=ARENA.squareHalf*.72;for(let i=0;i<26;i++){const x=ARENA.cx+(rand()-.5)*extent*2,y=ARENA.cy+(rand()-.5)*extent*2;if(Math.hypot(x-ARENA.cx,y-ARENA.cy)<260)continue;const size=12+rand()*34;ctx2D.save();ctx2D.globalAlpha=.18+rand()*.16;if(zone.id==="rootwild"){ctx2D.fillStyle="#65b77a";ctx2D.beginPath();ctx2D.ellipse(x,y,size*1.5,size*.55,rand()*Math.PI,0,Math.PI*2);ctx2D.fill();ctx2D.strokeStyle="#a2e6a5";ctx2D.lineWidth=2;ctx2D.beginPath();ctx2D.moveTo(x-size,y);ctx2D.lineTo(x+size,y-size*.3);ctx2D.stroke()}else if(zone.id==="glassfen"){ctx2D.fillStyle="#35d9c0";ctx2D.beginPath();ctx2D.ellipse(x,y,size*1.7,size*.72,rand()*Math.PI,0,Math.PI*2);ctx2D.fill();ctx2D.strokeStyle="#a2fff0";ctx2D.lineWidth=2;ctx2D.stroke()}else if(zone.id==="ironhollow"){ctx2D.fillStyle="#b87845";ctx2D.beginPath();ctx2D.moveTo(x-size,y+size*.6);ctx2D.lineTo(x-size*.25,y-size);ctx2D.lineTo(x+size*.25,y-size*.4);ctx2D.lineTo(x+size,y+size*.6);ctx2D.closePath();ctx2D.fill()}else{ctx2D.strokeStyle="#d8d4ff";ctx2D.lineWidth=4;ctx2D.beginPath();ctx2D.moveTo(x,y+size);ctx2D.lineTo(x-size*.2,y-size);ctx2D.lineTo(x+size*.2,y-size*.4);ctx2D.stroke();ctx2D.fillStyle="#a99cff";ctx2D.beginPath();ctx2D.arc(x,y-size*.4,5,0,Math.PI*2);ctx2D.fill()}ctx2D.restore()}}
+function rpgDrawBiome(){
+  const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;
+  const viewW=window.innerWidth/(camera2D.zoom||1),viewH=window.innerHeight/(camera2D.zoom||1);
+  ctx2D.save();
+  ctx2D.beginPath();ctx2D.rect(ARENA.cx-ARENA.squareHalf,ARENA.cy-ARENA.squareHalf,ARENA.squareHalf*2,ARENA.squareHalf*2);ctx2D.clip();
+  ctx2D.translate(ARENA.cx,ARENA.cy);
+  drawRpgTunnelMap(ctx2D,zone,ARENA.squareHalf,{
+    minX:camera2D.x-ARENA.cx-viewW*.65,minY:camera2D.y-ARENA.cy-viewH*.65,
+    maxX:camera2D.x-ARENA.cx+viewW*.65,maxY:camera2D.y-ARENA.cy+viewH*.65
+  },rpgState.collectedResources);
+  ctx2D.restore();
+}
 document.getElementById("rpg-world-btn").addEventListener("click",()=>{rpgRenderZones();rpgOpen("rpg-world-panel")});document.getElementById("rpg-skills-btn").addEventListener("click",()=>{rpgRenderTalents();rpgOpen("rpg-skills-panel")});document.getElementById("rpg-char-btn").addEventListener("click",()=>{rpgRenderSpecs();rpgOpen("rpg-char-panel")});document.querySelectorAll("[data-rpg-close]").forEach(b=>b.addEventListener("click",()=>b.closest(".rpg-panel")?.classList.remove("open")));
-rpgRefresh();rpgRenderZones();rpgRenderTalents();rpgRenderSpecs();
+rpgRefresh();rpgRenderZones();rpgRenderTalents();rpgRenderSpecs();rpgTutorialRender();
 
   resizeCanvases();
   resetArena();

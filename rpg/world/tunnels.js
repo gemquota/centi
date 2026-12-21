@@ -8,7 +8,7 @@ const SIDE = { east:[1,0], west:[-1,0], north:[0,-1], south:[0,1] };
 
 function buildMap(zone, halfExtent) {
   const scale = halfExtent / 1400;
-  const hub = { x:0, y:0, radius:190*scale, name:"Heart Chamber" };
+  const hub = { x:0, y:0, radius:228*scale, name:"Heart Chamber" };
   const paths = [];
   const chambers = [hub];
   const resources = [];
@@ -22,15 +22,20 @@ function buildMap(zone, halfExtent) {
   for (const [index, exit] of (zone.exits || []).entries()) {
     const [dx,dy] = SIDE[exit.side] || [1,0];
     const end = {x:dx*halfExtent*.90, y:dy*halfExtent*.90};
-    const bend = .34 + (index%2)*.08;
+    // Route profiles deliberately vary in both width and lateral drift. This keeps
+    // the tunnels from reading as identical spokes while remaining deterministic.
     const side = index%2 ? -1 : 1;
-    const p1 = {x:dx*halfExtent*.27 + -dy*halfExtent*.12*side, y:dy*halfExtent*.27 + dx*halfExtent*.12*side};
-    const p2 = {x:dx*halfExtent*.61 + -dy*halfExtent*.09*side, y:dy*halfExtent*.61 + dx*halfExtent*.09*side};
-    paths.push({id:zone.id+":route:"+exit.side, points:[hub,p1,p2,end], width:190*scale, gate:exit.side});
-    const mid = {x:p1.x*.52+p2.x*.48, y:p1.y*.52+p2.y*.48};
-    const spur = {x:mid.x + -dy*halfExtent*.16*side, y:mid.y + dx*halfExtent*.16*side};
-    paths.push({id:zone.id+":alcove:"+index, points:[mid,spur], width:112*scale, branch:true});
-    chambers.push({x:spur.x,y:spur.y,radius:105*scale,name:index===0?"Glow Nest":"Old Burrow"});
+    const profile = (index%3)-1;
+    const p1 = {x:dx*halfExtent*.22 + -dy*halfExtent*(.13+.025*profile)*side, y:dy*halfExtent*.22 + dx*halfExtent*(.13+.025*profile)*side};
+    const p2 = {x:dx*halfExtent*.47 + -dy*halfExtent*(.04+.075*side)*side, y:dy*halfExtent*.47 + dx*halfExtent*(.04+.075*side)*side};
+    const p3 = {x:dx*halfExtent*.72 + -dy*halfExtent*(.15-.035*profile)*side, y:dy*halfExtent*.72 + dx*halfExtent*(.15-.035*profile)*side};
+    const routeWidth = (228 + (index%3)*26)*scale;
+    paths.push({id:zone.id+":route:"+exit.side, points:[hub,p1,p2,p3,end], width:routeWidth, gate:exit.side});
+    const mid = {x:p1.x*.35+p2.x*.65, y:p1.y*.35+p2.y*.65};
+    const spur = {x:mid.x + -dy*halfExtent*(.18+.025*(index%2))*side, y:mid.y + dx*halfExtent*(.18+.025*(index%2))*side};
+    const branchWidth = (142 + (index%2)*22)*scale;
+    paths.push({id:zone.id+":alcove:"+index, points:[mid,spur], width:branchWidth, branch:true});
+    chambers.push({x:spur.x,y:spur.y,radius:(128+(index%3)*12)*scale,name:index===0?"Glow Nest":"Old Burrow"});
     const t = .46;
     resources.push({id:zone.id+":cache:"+index,x:p1.x*(1-t)+p2.x*t,y:p1.y*(1-t)+p2.y*t,radius:22*scale,kind:["fruit","root","ore","relic"][index%4],poi:true});
   }

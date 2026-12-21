@@ -10759,7 +10759,7 @@ function rpgTickTutorial(dt){
  rpgTutorialRender();
 }
 document.getElementById("rpg-tutorial-next").addEventListener("click",rpgTutorialAdvance);
-document.getElementById("rpg-tutorial-skip").addEventListener("click",()=>{rpgState.tutorialDone=true;rpgSave();rpgTutorialRender();rpgToast("Field guide skipped")});
+document.getElementById("rpg-tutorial-skip").addEventListener("click",()=>{if(rpgTutorialEnemy)rpgTutorialEnemy.dead=true;rpgState.tutorialDone=true;rpgSave();rpgTutorialRender();rpgToast("Field guide skipped")});
 document.getElementById("act-vault").addEventListener("pointerdown",()=>{rpgTutorialJumped=true},{capture:true});
 document.getElementById("act-primary").addEventListener("pointerdown",()=>{rpgTutorialAttacked=true},{capture:true});
 

@@ -1,0 +1,126 @@
+/**
+ * Hand-authored-feeling, deterministic tunnel layouts for the RPG regions.
+ * Corridors form a connected network between the central chamber and registered gates.
+ */
+const MAPS = new Map();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const SIDE = { east:[1,0], west:[-1,0], north:[0,-1], south:[0,1] };
+
+function buildMap(zone, halfExtent) {
+  const scale = halfExtent / 1400;
+  const hub = { x:0, y:0, radius:190*scale, name:"Heart Chamber" };
+  const paths = [];
+  const chambers = [hub];
+  const resources = [];
+  const palette = {
+    rootwild:{floor:"#172d27",wall:"#091711",edge:"#527b57",glow:"#8bdc91",accent:"#b6d88b"},
+    glassfen:{floor:"#102b30",wall:"#07191f",edge:"#347c80",glow:"#65e8d2",accent:"#a4fff0"},
+    ironhollow:{floor:"#30251f",wall:"#171311",edge:"#936445",glow:"#ffc07a",accent:"#e9a16a"},
+    palegrave:{floor:"#252136",wall:"#100f1d",edge:"#7770a9",glow:"#c9baff",accent:"#e2d9ff"}
+  }[zone.id] || {floor:"#172d27",wall:"#091711",edge:"#527b57",glow:"#8bdc91",accent:"#b6d88b"};
+
+  for (const [index, exit] of (zone.exits || []).entries()) {
+    const [dx,dy] = SIDE[exit.side] || [1,0];
+    const end = {x:dx*halfExtent*.90, y:dy*halfExtent*.90};
+    const bend = .34 + (index%2)*.08;
+    const side = index%2 ? -1 : 1;
+    const p1 = {x:dx*halfExtent*.27 + -dy*halfExtent*.12*side, y:dy*halfExtent*.27 + dx*halfExtent*.12*side};
+    const p2 = {x:dx*halfExtent*.61 + -dy*halfExtent*.09*side, y:dy*halfExtent*.61 + dx*halfExtent*.09*side};
+    paths.push({id:zone.id+":route:"+exit.side, points:[hub,p1,p2,end], width:190*scale, gate:exit.side});
+    const mid = {x:p1.x*.52+p2.x*.48, y:p1.y*.52+p2.y*.48};
+    const spur = {x:mid.x + -dy*halfExtent*.16*side, y:mid.y + dx*halfExtent*.16*side};
+    paths.push({id:zone.id+":alcove:"+index, points:[mid,spur], width:112*scale, branch:true});
+    chambers.push({x:spur.x,y:spur.y,radius:105*scale,name:index===0?"Glow Nest":"Old Burrow"});
+    const t = .46;
+    resources.push({id:zone.id+":cache:"+index,x:p1.x*(1-t)+p2.x*t,y:p1.y*(1-t)+p2.y*t,radius:22*scale,kind:["fruit","root","ore","relic"][index%4],poi:true});
+  }
+  resources.push({id:zone.id+":heart-cache",x:hub.x+52*scale,y:hub.y+74*scale,radius:23*scale,kind:zone.id==="rootwild"?"fruit":zone.id==="glassfen"?"pool":zone.id==="ironhollow"?"ore":"shard",poi:true});
+  return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette)});
+}
+
+export function getRpgTunnelMap(zone, halfExtent=1400) {
+  const key=zone.id+":"+halfExtent;
+  if(!MAPS.has(key)) MAPS.set(key,buildMap(zone,halfExtent));
+  return MAPS.get(key);
+}
+
+function closestOnSegment(x,y,a,b) {
+  const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+  const t=len?clamp(((x-a.x)*dx+(y-a.y)*dy)/len,0,1):0;
+  const px=a.x+t*dx,py=a.y+t*dy;
+  return {x:px,y:py,distance:Math.hypot(x-px,y-py)};
+}
+
+export function resolveRpgTunnelPosition(zone,x,y,bodyRadius=18,halfExtent=1400) {
+  const map=getRpgTunnelMap(zone,halfExtent);
+  for(const chamber of map.chambers) {
+    const dx=x-chamber.x,dy=y-chamber.y,d=Math.hypot(dx,dy),limit=chamber.radius-bodyRadius;
+    if(d<=limit)return {x,y,collided:false};
+  }
+  let best=null;
+  for(const path of map.paths) for(let i=0;i<path.points.length-1;i++) {
+    const candidate=closestOnSegment(x,y,path.points[i],path.points[i+1]);
+    if(!best||candidate.distance<best.distance)best={...candidate,width:path.width};
+  }
+  if(!best) return {x,y,collided:false};
+  const limit=Math.max(8,best.width*.5-bodyRadius);
+  if(best.distance<=limit)return {x,y,collided:false};
+  let nx=x-best.x,ny=y-best.y,d=Math.hypot(nx,ny);
+  if(d<1e-6){nx=0;ny=1;d=1;}
+  return {x:best.x+nx/d*limit,y:best.y+ny/d*limit,collided:true};
+}
+
+export function findRpgTunnelPoi(zone,x,y,radius=76,halfExtent=1400) {
+  return getRpgTunnelMap(zone,halfExtent).resources.find(p=>Math.hypot(p.x-x,p.y-y)<=radius)||null;
+}
+
+export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
+  const map=getRpgTunnelMap(zone,halfExtent),p=map.palette;
+  ctx.save();
+  ctx.fillStyle=p.wall;
+  ctx.fillRect(-halfExtent,-halfExtent,halfExtent*2,halfExtent*2);
+  // Carved tunnel walls and floors, drawn as connected rounded strokes.
+  for(const path of map.paths) {
+    const xs=path.points.map(v=>v.x),ys=path.points.map(v=>v.y);
+    if(Math.max(...xs)<bounds.minX-300||Math.min(...xs)>bounds.maxX+300||Math.max(...ys)<bounds.minY-300||Math.min(...ys)>bounds.maxY+300)continue;
+    ctx.lineCap="round";ctx.lineJoin="round";
+    ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
+    ctx.strokeStyle=p.edge;ctx.lineWidth=path.width+38;ctx.globalAlpha=.72;ctx.stroke();
+    ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
+    ctx.strokeStyle=p.floor;ctx.lineWidth=path.width;ctx.globalAlpha=1;ctx.stroke();
+    ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
+    ctx.strokeStyle=p.edge;ctx.lineWidth=2;ctx.globalAlpha=.38;ctx.setLineDash([18,26]);ctx.stroke();ctx.setLineDash([]);
+    // Ribbed wall marks are deterministic and bounded by path length.
+    for(let i=1;i<path.points.length;i++){
+      const a=path.points[i-1],b=path.points[i],len=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.floor(len/190);
+      const nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len;
+      for(let j=1;j<steps;j++){
+        const t=j/steps,xx=a.x+(b.x-a.x)*t,yy=a.y+(b.y-a.y)*t;
+        for(const sign of [-1,1]){
+          ctx.globalAlpha=.2;ctx.strokeStyle=p.accent;ctx.lineWidth=4;
+          ctx.beginPath();ctx.moveTo(xx+nx*path.width*.37*sign,yy+ny*path.width*.37*sign);
+          ctx.quadraticCurveTo(xx+nx*path.width*.18*sign+ny*12,yy+ny*path.width*.18*sign-nx*12,xx,yy);ctx.stroke();
+        }
+        // Small bioluminescent growths make landmarks legible without particle spam.
+        if(j%2===0){ctx.globalAlpha=.58;ctx.fillStyle=p.glow;ctx.shadowColor=p.glow;ctx.shadowBlur=10;ctx.beginPath();ctx.arc(xx+nx*path.width*.34,yy+ny*path.width*.34,4+(j%3),0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+      }
+    }
+  }
+  for(const chamber of map.chambers){
+    ctx.globalAlpha=.9;ctx.fillStyle=p.floor;ctx.strokeStyle=p.edge;ctx.lineWidth=12;
+    ctx.beginPath();ctx.arc(chamber.x,chamber.y,chamber.radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.globalAlpha=.24;ctx.strokeStyle=p.accent;ctx.lineWidth=3;ctx.beginPath();ctx.arc(chamber.x,chamber.y,chamber.radius*.72,0,Math.PI*2);ctx.stroke();
+    if(chamber!==map.hub){ctx.globalAlpha=.5;ctx.fillStyle=p.glow;ctx.font="bold 12px ui-monospace,monospace";ctx.textAlign="center";ctx.fillText(chamber.name.toUpperCase(),chamber.x,chamber.y-chamber.radius*.55);}
+  }
+  for(const resource of map.resources){
+    if(collected.includes(resource.id))continue;
+    if(resource.x<bounds.minX-80||resource.x>bounds.maxX+80||resource.y<bounds.minY-80||resource.y>bounds.maxY+80)continue;
+    ctx.globalAlpha=.92;ctx.fillStyle=p.glow;ctx.shadowColor=p.glow;ctx.shadowBlur=15;
+    ctx.beginPath();ctx.arc(resource.x,resource.y,resource.radius*.58,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    ctx.strokeStyle=p.accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(resource.x,resource.y,resource.radius,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#f4fff5";ctx.font="bold 10px ui-monospace,monospace";ctx.textAlign="center";
+    ctx.fillText(resource.kind.toUpperCase(),resource.x,resource.y-resource.radius-8);
+  }
+  ctx.restore();
+  return map.resources.filter(poi=>!collected.includes(poi.id));
+}

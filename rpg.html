@@ -2123,6 +2123,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RPG_ZONES } from './rpg/zones/registry.js';
 import { oppositeZoneSide, zoneEntryPoint } from './rpg/world/traversal.js';
 import { drawRpgTerrain, findRpgPoi, getRpgTerrainFeatures, resolveRpgObstacle, findRpgHazard } from './rpg/world/terrain.js';
+import { createRpgEncounter, tickRpgEncounter, isRpgEncounterComplete } from './rpg/encounters/director.js';
 
 (function() {
   // --- ORGANIC FOLEY AUDIO SYNTHESIZER ---
@@ -6535,101 +6536,95 @@ import { drawRpgTerrain, findRpgPoi, getRpgTerrainFeatures, resolveRpgObstacle, 
         if (c.feintSpeedBoost > 0) targetSpeed *= 1.5;
         if (c.isShielding) targetSpeed *= 0.6;
       } else {
-        // AI Steering & Non-Spiraling Tactical Rhythm
-        let nearestTarget = null;
-        let minDist = Infinity;
+        // Regional encounter AI: patrol until detected, pursue within a leash, then return home.
+        const encounterPlayer = c.rpgEncounter ? centipedes.find(other => other.isPlayer && !other.dead) : null;
+        const encounterBrain = c.rpgEncounter
+          ? tickRpgEncounter(c.rpgEncounter, c.x, c.y, encounterPlayer, c.currentHp < c.maxHealth - 0.5)
+          : null;
 
-        if (c.traits.carnivory > 0.3 && meatChunks.length > 0) {
-          for (const m of meatChunks) {
-            const d = dist(c.x, c.y, m.x, m.y);
-            if (d < 340 && d < minDist) {
-              minDist = d;
-              nearestTarget = m;
-            }
-          }
-        }
+        if (encounterBrain && encounterBrain.mode !== "pursue") {
+          targetHeading = Math.atan2(encounterBrain.y - c.y, encounterBrain.x - c.x);
+          targetSpeed = c.traits.speed * (encounterBrain.mode === "return" ? 1.25 : 0.62) * MOVE_SPEED_SCALE;
+          wantsMove = encounterBrain.distance > (encounterBrain.mode === "return" ? 28 : 16);
+        } else {
+          // Existing arena tactical AI remains the fallback for non-RPG combatants.
+          let nearestTarget = null;
+          let minDist = Infinity;
 
-        if (!nearestTarget) {
-          for (const other of centipedes) {
-            if (other === c || other.dead || other.isBurrowed) continue;
-            const d = dist(c.x, c.y, other.x, other.y);
-            if (d < minDist) {
-              minDist = d;
-              nearestTarget = other;
-            }
-          }
-        }
-
-        if (nearestTarget) {
-          const dx = nearestTarget.x - c.x;
-          const dy = nearestTarget.y - c.y;
-          const toTarget = Math.atan2(dy, dx);
-          const isFighter = !!nearestTarget.segments;
-          c.aiTimer = Math.max(0, (c.aiTimer || 0) - dt);
-
-          if (c.aiTimer <= 0) {
-            if (isFighter && minDist < c.headRadius + 75 && Math.random() < 0.28) {
-              // Brief straight reposition pull-back so enemies never circle-lock endlessly
-              c.aiMode = "reposition";
-              c.aiStrafeDir = Math.random() < 0.5 ? 1 : -1;
-              c.aiTimer = 42 + Math.random() * 28;
-            } else {
-              c.aiMode = "approach";
-              c.aiTimer = 50 + Math.random() * 45;
+          if (encounterBrain?.mode === "pursue" && encounterPlayer) {
+            nearestTarget = encounterPlayer;
+            minDist = dist(c.x, c.y, encounterPlayer.x, encounterPlayer.y);
+          } else if (!encounterBrain && c.traits.carnivory > 0.3 && meatChunks.length > 0) {
+            for (const m of meatChunks) {
+              const d = dist(c.x, c.y, m.x, m.y);
+              if (d < 340 && d < minDist) { minDist = d; nearestTarget = m; }
             }
           }
 
-          if (c.aiMode === "reposition" && isFighter && minDist < 185) {
-            // Commit to a clean linear flank/pull-back vector instead of a spiral
-            targetHeading = toTarget + Math.PI * 0.72 * c.aiStrafeDir;
-            targetSpeed = c.traits.speed * 1.45 * MOVE_SPEED_SCALE;
-            wantsMove = true;
-          } else if (isFighter && minDist < c.headRadius + 64) {
-            // Square up directly facing the target at melee range (slow creep, zero spiraling!)
-            targetHeading = toTarget;
-            targetSpeed = c.traits.speed * 0.35 * MOVE_SPEED_SCALE;
-            wantsMove = minDist > c.headRadius + 38;
-          } else {
-            targetHeading = toTarget;
-            targetSpeed = c.traits.speed * (c.adrenaline > 0.5 ? 2.15 : 1.55) * MOVE_SPEED_SCALE;
-            wantsMove = true;
+          if (!nearestTarget && !encounterBrain) {
+            for (const other of centipedes) {
+              if (other === c || other.dead || other.isBurrowed) continue;
+              const d = dist(c.x, c.y, other.x, other.y);
+              if (d < minDist) { minDist = d; nearestTarget = other; }
+            }
           }
 
-          if (isFighter && !nearestTarget.dead && !nearestTarget.isBurrowed && !nearestTarget.mountedBy && !nearestTarget.mutualRoll) {
-            // Cobra Rear-Up height contest when rival rears up or when squaring off at mid-close range
-            if (!c.pounceState && !c.attackAnim.active && c.z <= 1 && c.jumpCooldown <= 0 && minDist > 60 && minDist < 175) {
-              const rivalRearing = (nearestTarget.z || 0) > 25;
-              if ((rivalRearing && Math.random() < 0.045) || Math.random() < 0.005) {
-                c.jumpOrSlam(false);
+          if (nearestTarget) {
+            const dx = nearestTarget.x - c.x;
+            const dy = nearestTarget.y - c.y;
+            const toTarget = Math.atan2(dy, dx);
+            const isFighter = !!nearestTarget.segments;
+            c.aiTimer = Math.max(0, (c.aiTimer || 0) - dt);
+
+            if (c.aiTimer <= 0) {
+              if (isFighter && minDist < c.headRadius + 75 && Math.random() < 0.28) {
+                c.aiMode = "reposition";
+                c.aiStrafeDir = Math.random() < 0.5 ? 1 : -1;
+                c.aiTimer = 42 + Math.random() * 28;
+              } else {
+                c.aiMode = "approach";
+                c.aiTimer = 50 + Math.random() * 45;
               }
             }
-            if (minDist > 140 && minDist < 340 && c.pounceCooldown <= 0 && !c.attackAnim.active && !c.pounceState && !c.backMountedOn && !c.mountedBy && !c.mutualRoll && Math.random() < 0.022) {
-              c.startPounceTelegraph(nearestTarget);
+
+            if (c.aiMode === "reposition" && isFighter && minDist < 185) {
+              targetHeading = toTarget + Math.PI * 0.72 * c.aiStrafeDir;
+              targetSpeed = c.traits.speed * 1.45 * MOVE_SPEED_SCALE;
+              wantsMove = true;
+            } else if (isFighter && minDist < c.headRadius + 64) {
+              targetHeading = toTarget;
+              targetSpeed = c.traits.speed * 0.35 * MOVE_SPEED_SCALE;
+              wantsMove = minDist > c.headRadius + 38;
+            } else {
+              targetHeading = toTarget;
+              targetSpeed = c.traits.speed * (c.adrenaline > 0.5 ? 2.15 : 1.55) * MOVE_SPEED_SCALE;
+              wantsMove = true;
             }
-          }
-          if (!c.pounceState && minDist < c.headRadius + 56 && c.attackCooldown <= 0 && !c.attackAnim.active) {
-            c.attackCooldown = Math.round(25 / ATTACK_SPEED_SCALE);
-            c.slashAnim = 1.0;
-            c.startAttackAnim('bite', 21);
-            sound.playWhoosh();
-          }
 
-          if (!c.pounceState && c.traits.carnivory > 0.6 && minDist > 140 && minDist < 420 && c.venomCooldown <= 0 && !c.attackAnim.active && Math.random() < 0.025) {
-            c.spitVenom();
+            if (isFighter && !nearestTarget.dead && !nearestTarget.isBurrowed && !nearestTarget.mountedBy && !nearestTarget.mutualRoll) {
+              if (!c.pounceState && !c.attackAnim.active && c.z <= 1 && c.jumpCooldown <= 0 && minDist > 60 && minDist < 175) {
+                const rivalRearing = (nearestTarget.z || 0) > 25;
+                if ((rivalRearing && Math.random() < 0.045) || Math.random() < 0.005) c.jumpOrSlam(false);
+              }
+              if (minDist > 140 && minDist < 340 && c.pounceCooldown <= 0 && !c.attackAnim.active && !c.pounceState && !c.backMountedOn && !c.mountedBy && !c.mutualRoll && Math.random() < 0.022) {
+                c.startPounceTelegraph(nearestTarget);
+              }
+            }
+            if (!c.pounceState && minDist < c.headRadius + 56 && c.attackCooldown <= 0 && !c.attackAnim.active) {
+              c.attackCooldown = Math.round(25 / ATTACK_SPEED_SCALE);
+              c.slashAnim = 1.0;
+              c.startAttackAnim('bite', 21);
+              sound.playWhoosh();
+            }
+            if (!c.pounceState && c.traits.carnivory > 0.6 && minDist > 140 && minDist < 420 && c.venomCooldown <= 0 && !c.attackAnim.active && Math.random() < 0.025) c.spitVenom();
+            if (!c.pounceState && minDist < 120 && c.stompCooldown <= 0 && !c.attackAnim.active && Math.random() < 0.012) c.seismicStomp();
+            if (!c.pounceState && c.health < 0.4 && c.burrowCooldown <= 0 && Math.random() < 0.02) c.toggleBurrow();
+          } else if (!encounterBrain) {
+            targetHeading += (Math.random() - 0.5) * 0.08;
+            targetSpeed = c.traits.speed * 0.85 * MOVE_SPEED_SCALE;
+            wantsMove = true;
           }
-          if (!c.pounceState && minDist < 120 && c.stompCooldown <= 0 && !c.attackAnim.active && Math.random() < 0.012) {
-            c.seismicStomp();
-          }
-          if (!c.pounceState && c.health < 0.4 && c.burrowCooldown <= 0 && Math.random() < 0.02) {
-            c.toggleBurrow();
-          }
-        } else {
-          targetHeading += (Math.random() - 0.5) * 0.08;
-          targetSpeed = c.traits.speed * 0.85 * MOVE_SPEED_SCALE;
-          wantsMove = true;
         }
-      }
-
       // Physics Upgrade: Viscous Slime Drag
       for (const slime of slimePatches) {
         if (dist(c.x, c.y, slime.x, slime.y) < slime.radius + c.headRadius) {
@@ -10666,6 +10661,7 @@ import { drawRpgTerrain, findRpgPoi, getRpgTerrainFeatures, resolveRpgObstacle, 
 
     updatePhysics(dt);
     rpgTickEnvironment(dt);
+    rpgTickEncounterPersistence();
     rpgTickTraversal();
 
     if (CONFIG.viewMode === "3d") {
@@ -10698,8 +10694,8 @@ const RPG_SPECS = [
  {id:"wraith",name:"Wraith",desc:"Mobile ambusher. +18% speed, -6% maximum vitality.",apply:p=>{p.traits.speed=(p.traits.speed||1)*1.18;p.maxHealth*=.94;p.currentHp=Math.min(p.currentHp,p.maxHealth)}}
 ];
 const RPG_KEY="centi-rpg-profile-v1";
-let rpgState={xp:0,level:1,skillPoints:0,zone:"rootwild",spec:null,talents:{},zoneKills:0,discoveredZones:["rootwild"],collectedResources:[]};
-try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1)rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["rootwild"],collectedResources:saved.data?.collectedResources||[]}}catch(_){ }
+let rpgState={xp:0,level:1,skillPoints:0,zone:"rootwild",spec:null,talents:{},zoneKills:0,discoveredZones:["rootwild"],collectedResources:[],defeatedEnemies:[],completedEncounters:[]};
+try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1)rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["rootwild"],collectedResources:saved.data?.collectedResources||[],defeatedEnemies:saved.data?.defeatedEnemies||[],completedEncounters:saved.data?.completedEncounters||[]}}catch(_){ }
 let rpgLastKills=STATS.kills;
 function rpgSave(){try{localStorage.setItem(RPG_KEY,JSON.stringify({version:1,data:rpgState}))}catch(_){}}
 function rpgNeed(level){return Math.round(100*Math.pow(level,1.32))}
@@ -10730,7 +10726,51 @@ function rpgRenderTalents(){const host=document.getElementById("rpg-talent-list"
 function rpgRenderSpecs(){const host=document.getElementById("rpg-spec-list");host.innerHTML="";for(const s of RPG_SPECS){const card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+s.name+"</strong><small>"+s.desc+"</small>";const b=document.createElement("button");b.textContent=rpgState.spec===s.id?"ACTIVE":rpgState.spec?"SPECIALISATION LOCKED":"CHOOSE DOCTRINE";b.disabled=!!rpgState.spec;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before choosing");return}s.apply(p);rpgState.spec=s.id;rpgSave();rpgRenderSpecs();rpgToast(s.name+" specialisation chosen")});card.appendChild(b);host.appendChild(card)}}
 let rpgTransitionUntil=0,rpgGateNoticeAt=0;
 function rpgGatePosition(side){const d=ARENA.squareHalf*.82;return{x:ARENA.cx+(side==="east"?d:side==="west"?-d:0),y:ARENA.cy+(side==="south"?d:side==="north"?-d:0)}}
-function rpgEnterZone(id,entrySide=null){const zone=RPG_ZONES.find(z=>z.id===id);if(!zone||rpgState.level<zone.unlock)return;const p=centipedes.find(c=>c.isPlayer);if(!p){rpgToast("Player organism unavailable");return}for(const c of centipedes){if(c!==p){c.dead=true;c.releaseBackMount?.(false)}}centipedes=[p];const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,.60):{x:ARENA.cx,y:ARENA.cy};p.x=ARENA.cx+entry.x;p.y=ARENA.cy+entry.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;selectedFighter=p;const scale=1+(zone.level-1)*.075;for(let i=0;i<4;i++){const hue=(zone.hue+i*29)%360,traits={hue,size:(.86+i*.09)*scale,attack:(1.0+i*.08)*scale,defense:(.9+i*.1)*scale,speed:(1.0+i*.06),carnivory:.8};const foe=new Centipede(nextId++,zone.foes[i%zone.foes.length],ARENA.cx+Math.cos(i*Math.PI/2)*(210+i*28),ARENA.cy+Math.sin(i*Math.PI/2)*(170+i*24),12+i,traits);centipedes.push(foe)}rpgState.zone=id;rpgState.zoneKills=0;if(!rpgState.discoveredZones.includes(id))rpgState.discoveredZones.push(id);rpgSave();rpgRefresh();rpgRenderZones();document.querySelectorAll(".rpg-panel").forEach(x=>x.classList.remove("open"));camera2D.x=p.x;camera2D.y=p.y;camera2D.initialized=true;if(CONFIG.viewMode==="3d")resetThreeCamera(p);rpgTransitionUntil=performance.now()+1300;rpgToast("Entered "+zone.name)}
+function rpgEnterZone(id,entrySide=null){
+  const zone=RPG_ZONES.find(z=>z.id===id);
+  if(!zone||rpgState.level<zone.unlock)return;
+  const p=centipedes.find(c=>c.isPlayer);
+  if(!p){rpgToast("Player organism unavailable");return}
+  for(const c of centipedes){if(c!==p){c.dead=true;c.releaseBackMount?.(false)}}
+  centipedes=[p];
+  const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,.60):{x:ARENA.cx,y:ARENA.cy};
+  p.x=ARENA.cx+entry.x;p.y=ARENA.cy+entry.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;
+  p.dead=false;p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;
+  p.moveWaypoint=null;selectedFighter=p;rpgState.zone=id;rpgState.zoneKills=0;
+  const anchor={x:ARENA.cx+(p.x-ARENA.cx)*.38,y:ARENA.cy+(p.y-ARENA.cy)*.38};
+  const encounterId=zone.id+":frontier";
+  const encounter=createRpgEncounter(zone,anchor);
+  let spawned=0;
+  for(const spec of encounter){
+    if(rpgState.defeatedEnemies.includes(spec.id))continue;
+    const foe=new Centipede(nextId++,spec.name,spec.x,spec.y,spec.segments,spec.traits);
+    foe.rpgEncounter=spec.brain;foe.rpgEncounterId=spec.id;foe.rpgEncounterPackId=spec.encounterId;
+    centipedes.push(foe);spawned++;
+  }
+  if(!rpgState.discoveredZones.includes(id))rpgState.discoveredZones.push(id);
+  rpgSave();rpgRefresh();rpgRenderZones();
+  document.querySelectorAll(".rpg-panel").forEach(x=>x.classList.remove("open"));
+  camera2D.x=p.x;camera2D.y=p.y;camera2D.initialized=true;
+  if(CONFIG.viewMode==="3d")resetThreeCamera(p);
+  rpgTransitionUntil=performance.now()+1300;
+  rpgToast(spawned?("Entered "+zone.name+" · "+spawned+" hostiles in the frontier"):"Entered "+zone.name+" · frontier cleared");
+}
+function rpgTickEncounterPersistence(){
+  let changed=false;
+  for(const foe of centipedes){
+    if(!foe.rpgEncounterId||!foe.dead||rpgState.defeatedEnemies.includes(foe.rpgEncounterId))continue;
+    rpgState.defeatedEnemies.push(foe.rpgEncounterId);changed=true;
+  }
+  const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);
+  if(zone){
+    const ids=createRpgEncounter(zone,{x:0,y:0}).map(enemy=>enemy.id);
+    const encounterId=zone.id+":frontier";
+    if(isRpgEncounterComplete(ids,rpgState.defeatedEnemies)&&!rpgState.completedEncounters.includes(encounterId)){
+      rpgState.completedEncounters.push(encounterId);changed=true;rpgToast(zone.name+" frontier cleared");
+    }
+  }
+  if(changed)rpgSave();
+}
 function rpgTickTraversal(){if(performance.now()<rpgTransitionUntil)return;const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;for(const exit of zone.exits){const gate=rpgGatePosition(exit.side);if(Math.hypot(p.x-gate.x,p.y-gate.y)>92)continue;if(rpgState.level<exit.unlock){if(performance.now()-rpgGateNoticeAt>1800){rpgGateNoticeAt=performance.now();rpgToast("Gate sealed · requires level "+exit.unlock)}return}rpgEnterZone(exit.to,oppositeZoneSide(exit.side));return}}
 function rpgDrawWorldGates(){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;for(const exit of zone.exits){const p=rpgGatePosition(exit.side),open=rpgState.level>=exit.unlock;ctx2D.save();ctx2D.translate(p.x,p.y);const pulse=(Math.sin(performance.now()*.004)+1)*.5;ctx2D.shadowBlur=open?22+12*pulse:8;ctx2D.shadowColor=open?"#66f4d0":"#e7a04a";ctx2D.strokeStyle=open?"rgba(102,244,208,.95)":"rgba(231,160,74,.8)";ctx2D.lineWidth=8;ctx2D.beginPath();ctx2D.arc(0,0,38+3*pulse,0,Math.PI*2);ctx2D.stroke();ctx2D.shadowBlur=0;ctx2D.fillStyle=open?"rgba(34,111,102,.28)":"rgba(120,75,35,.24)";ctx2D.beginPath();ctx2D.arc(0,0,29,0,Math.PI*2);ctx2D.fill();ctx2D.fillStyle=open?"#cafff0":"#ffd8a0";ctx2D.font="900 13px system-ui";ctx2D.textAlign="center";ctx2D.fillText(open?"⇢":"🔒",0,5);ctx2D.font="bold 11px system-ui";ctx2D.fillText((RPG_ZONES.find(z=>z.id===exit.to)?.name||exit.to).toUpperCase(),0,-55);ctx2D.font="10px system-ui";ctx2D.fillText(open?"WORLD GATE":"LEVEL "+exit.unlock,0,58);ctx2D.restore()}}
 function rpgDrawBiome(){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;const viewW=window.innerWidth/(camera2D.zoom||1),viewH=window.innerHeight/(camera2D.zoom||1);ctx2D.save();ctx2D.beginPath();ctx2D.rect(ARENA.cx-ARENA.squareHalf,ARENA.cy-ARENA.squareHalf,ARENA.squareHalf*2,ARENA.squareHalf*2);ctx2D.clip();drawRpgTerrain(ctx2D,zone.id,{minX:Math.max(ARENA.cx-ARENA.squareHalf,camera2D.x-viewW*.65),minY:Math.max(ARENA.cy-ARENA.squareHalf,camera2D.y-viewH*.65),maxX:Math.min(ARENA.cx+ARENA.squareHalf,camera2D.x+viewW*.65),maxY:Math.min(ARENA.cy+ARENA.squareHalf,camera2D.y+viewH*.65)},rpgState.collectedResources);ctx2D.restore();let seed=zone.id.split("").reduce((a,ch)=>((a*31)+ch.charCodeAt(0))>>>0,2166136261);const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};const extent=ARENA.squareHalf*.72;for(let i=0;i<26;i++){const x=ARENA.cx+(rand()-.5)*extent*2,y=ARENA.cy+(rand()-.5)*extent*2;if(Math.hypot(x-ARENA.cx,y-ARENA.cy)<260)continue;const size=12+rand()*34;ctx2D.save();ctx2D.globalAlpha=.18+rand()*.16;if(zone.id==="rootwild"){ctx2D.fillStyle="#65b77a";ctx2D.beginPath();ctx2D.ellipse(x,y,size*1.5,size*.55,rand()*Math.PI,0,Math.PI*2);ctx2D.fill();ctx2D.strokeStyle="#a2e6a5";ctx2D.lineWidth=2;ctx2D.beginPath();ctx2D.moveTo(x-size,y);ctx2D.lineTo(x+size,y-size*.3);ctx2D.stroke()}else if(zone.id==="glassfen"){ctx2D.fillStyle="#35d9c0";ctx2D.beginPath();ctx2D.ellipse(x,y,size*1.7,size*.72,rand()*Math.PI,0,Math.PI*2);ctx2D.fill();ctx2D.strokeStyle="#a2fff0";ctx2D.lineWidth=2;ctx2D.stroke()}else if(zone.id==="ironhollow"){ctx2D.fillStyle="#b87845";ctx2D.beginPath();ctx2D.moveTo(x-size,y+size*.6);ctx2D.lineTo(x-size*.25,y-size);ctx2D.lineTo(x+size*.25,y-size*.4);ctx2D.lineTo(x+size,y+size*.6);ctx2D.closePath();ctx2D.fill()}else{ctx2D.strokeStyle="#d8d4ff";ctx2D.lineWidth=4;ctx2D.beginPath();ctx2D.moveTo(x,y+size);ctx2D.lineTo(x-size*.2,y-size);ctx2D.lineTo(x+size*.2,y-size*.4);ctx2D.stroke();ctx2D.fillStyle="#a99cff";ctx2D.beginPath();ctx2D.arc(x,y-size*.4,5,0,Math.PI*2);ctx2D.fill()}ctx2D.restore()}}

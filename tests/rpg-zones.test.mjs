@@ -30,7 +30,7 @@ import vm from "node:vm";
 
 test("RPG entry point inline module parses", () => {
   const html = readFileSync(new URL("../rpg.html", import.meta.url), "utf8");
-  const match = html.match(/<script type="module">([\s\\S]*?)<\/script>/);
+  const match = html.match(/<script type="module">([\s\S]*?)<\/script>/);
   assert.ok(match, "rpg.html must contain its module script");
   const source = match[1].replace(/^\s*import\s+.*?;\s*$/gm, "");
   assert.doesNotThrow(() => new vm.Script(source, {filename:"rpg.html"}));

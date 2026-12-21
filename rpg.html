@@ -10720,15 +10720,18 @@ const RPG_TUTORIAL_STEPS=[
  {title:"Gather a living cache",copy:"Tap the glowing resource in the chamber near you. Resources restore vitality and grant experience.",ready:()=>rpgTutorialGathered,button:"Continue"},
  {title:"One deliberate fight",copy:"A lone root scavenger is guarding the passage. Approach it and defeat it to finish the field guide.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Finish guide"}
 ];
+let rpgTutorialRenderKey="";
 function rpgTutorialRender(){
  const panel=document.getElementById("rpg-tutorial");if(!panel)return;
- if(rpgState.tutorialDone){panel.classList.remove("show");return}
+ if(rpgState.tutorialDone){panel.classList.remove("show");rpgTutorialRenderKey="done";return}
  const step=RPG_TUTORIAL_STEPS[rpgTutorialStep];if(!step)return;
+ const ready=!!step.ready(),key=rpgTutorialStep+":"+ready;
+ if(key===rpgTutorialRenderKey)return;rpgTutorialRenderKey=key;
  panel.classList.add("show");
  document.getElementById("rpg-tutorial-step").textContent="FIELD GUIDE · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 05";
  document.getElementById("rpg-tutorial-title").textContent=step.title;
  document.getElementById("rpg-tutorial-copy").textContent=step.copy;
- const next=document.getElementById("rpg-tutorial-next");next.textContent=step.button;next.disabled=!step.ready();
+ const next=document.getElementById("rpg-tutorial-next");next.textContent=step.button;next.disabled=!ready;
 }
 function rpgTutorialSpawnEnemy(){
  const zone=RPG_ZONES.find(z=>z.id==="rootwild"),map=getRpgTunnelMap(zone,ARENA.squareHalf),route=map.paths.find(path=>path.gate)||map.paths[0];
@@ -10769,20 +10772,20 @@ let rpgHazardToastAt=0;
 function rpgTickEnvironment(dt){
   const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;
   const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;
-  const hit=resolveRpgTunnelPosition(zone,p.x,p.y,p.headRadius||18,ARENA.squareHalf);
+  const localX=p.x-ARENA.cx,localY=p.y-ARENA.cy;
+  const hit=resolveRpgTunnelPosition(zone,localX,localY,p.headRadius||18,ARENA.squareHalf);
   if(hit.collided){
-    p.x=hit.x;p.y=hit.y;
-    const dx=p.vx,dy=p.vy,ox=hit.x-p.x,oy=hit.y-p.y;
+    p.x=ARENA.cx+hit.x;p.y=ARENA.cy+hit.y;
     p.vx*=.35;p.vy*=.35;p.isAutoNavigating=false;p.moveWaypoint=null;
     if(performance.now()-rpgHazardToastAt>1800){rpgHazardToastAt=performance.now();rpgToast("The tunnel wall blocks your path");}
   }
 }
 function rpgTryCollectPoi(x,y){
   const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return false;
-  const poi=findRpgTunnelPoi(zone,x,y,82,ARENA.squareHalf);if(!poi)return false;
+  const poi=findRpgTunnelPoi(zone,x-ARENA.cx,y-ARENA.cy,82,ARENA.squareHalf);if(!poi)return false;
   const player=centipedes.find(c=>c.isPlayer&&!c.dead);
-  if(!player||Math.hypot(player.x-poi.x,player.y-poi.y)>128)return false;
-  if(rpgState.collectedResources.includes(poi.id)){rpgToast("Already gathered");return true}
+  if(!player||Math.hypot(player.x-(ARENA.cx+poi.x),player.y-(ARENA.cy+poi.y))>128)return false;
+  if(rpgState.collectedResources.includes(poi.id)){rpgTutorialGathered=true;rpgToast("Already gathered");return true}
   rpgState.collectedResources.push(poi.id);
   const heal=poi.kind==="fruit"||poi.kind==="root"||poi.kind==="pool";
   if(heal){player.currentHp=Math.min(player.maxHealth,player.currentHp+Math.max(8,player.maxHealth*.12));player.health=player.currentHp/player.maxHealth}
@@ -10799,7 +10802,7 @@ function rpgEnterZone(id,entrySide=null){
   const zone=RPG_ZONES.find(z=>z.id===id);if(!zone||rpgState.level<zone.unlock)return;
   const p=centipedes.find(c=>c.isPlayer);if(!p){rpgToast("Player organism unavailable");return}
   for(const c of centipedes){if(c!==p){c.dead=true;c.releaseBackMount?.(false)}}
-  centipedes=[p];
+  centipedes=[p];meatChunks=[];fruitPods=[];
   const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,.60):{x:0,y:0};
   p.x=ARENA.cx+entry.x;p.y=ARENA.cy+entry.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;
   p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;

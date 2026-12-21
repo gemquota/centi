@@ -12,6 +12,8 @@ This is a separate RPG client built on the existing fight engine. The original a
 - Six upgrade nodes across Predator, Warden and Stalker talent branches.
 - Four level-gated regions with separate encounter rosters and recommended levels.
 - Zone transitions preserve the player organism and reload the encounter population.
+- Seeded chunk-addressed terrain dressing is generated only around the camera, with stable features when revisiting a region.
+- Regional resource points (fruit, roots, spores, pools, ore, shards and relics) can be gathered by tapping while physically nearby; gathered nodes persist in the local save and grant XP, with restorative resources healing the player.
 - Prominent jump control sits directly above the primary strike control.
 
 ## Adding a region

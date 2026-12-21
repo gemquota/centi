@@ -9060,15 +9060,12 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
   function resetThreeCamera(player) {
     if (!threeCamera || !threeControls) return;
-    const nearestThreat = player ? centipedes.filter(c => c !== player && !c.dead && !c.isBurrowed)
-      .sort((a, b) => dist(player.x, player.y, a.x, a.y) - dist(player.x, player.y, b.x, b.y))[0] : null;
-    const tx = player ? ((player.x + (nearestThreat?.x ?? player.x)) * 0.5 - ARENA.cx) : 0;
-    const ty = player ? Math.max(0, player.z) * 0.4 : 0;
-    const tz = player ? ((player.y + (nearestThreat?.y ?? player.y)) * 0.5 - ARENA.cy) : 0;
+    const tx = player ? player.x - ARENA.cx : 0;
+    const ty = player ? Math.max(0, player.z) * 0.28 : 0;
+    const tz = player ? player.y - ARENA.cy : 0;
     const heading = player ? player.heading : 0;
-    const combatSpan = player && nearestThreat ? dist(player.x, player.y, nearestThreat.x, nearestThreat.y) : 0;
-    const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.18 : 1;
-    const cameraDistance = clamp((410 + combatSpan * 0.62) * portraitFactor, 410, 900);
+    const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.2 : 1;
+    const cameraDistance = 540 * portraitFactor;
 
     threeControls.target.set(tx, ty, tz);
     _prevCamTarget3D.copy(threeControls.target);
@@ -9999,32 +9996,24 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
     sync3DEntities();
 
-    // Smooth Target-Delta Follow Camera: smoothly tracks player while 100% preserving OrbitControls zoom & orbit!
+    // Follow the player, not the nearest creature. Enemy-midpoint framing made the
+    // camera drift sideways whenever a passive creature wandered or combat started.
+    // Translate camera and OrbitControls target by the same delta so manual orbit and
+    // pinch zoom remain intact while the player stays anchored in frame.
     const player = centipedes.find(c => c.isPlayer && !c.dead) || centipedes[0];
     if (player && threeControls) {
-      const nearestThreat = centipedes.filter(c => c !== player && !c.dead && !c.isBurrowed)
-        .sort((a, b) => dist(player.x, player.y, a.x, a.y) - dist(player.x, player.y, b.x, b.y))[0];
-      const focusX = nearestThreat ? (player.x + nearestThreat.x) * 0.5 : player.x;
-      const focusY = nearestThreat ? (player.y + nearestThreat.y) * 0.5 : player.y;
-      const combatSpan = nearestThreat ? dist(player.x, player.y, nearestThreat.x, nearestThreat.y) : 0;
-      _camTarget3D.set(focusX - ARENA.cx, Math.max(0, player.z) * 0.4, focusY - ARENA.cy);
+      _camTarget3D.set(
+        player.x - ARENA.cx,
+        Math.max(0, player.z) * 0.28,
+        player.y - ARENA.cy
+      );
       if (!threeCamInitialized) {
         resetThreeCamera(player);
       } else {
         _prevCamTarget3D.copy(threeControls.target);
-        threeControls.target.lerp(_camTarget3D, 0.1);
+        threeControls.target.lerp(_camTarget3D, 0.22);
         _camDelta3D.subVectors(threeControls.target, _prevCamTarget3D);
         threeCamera.position.add(_camDelta3D);
-        const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.18 : 1;
-        const desiredFrameDistance = clamp((410 + combatSpan * 0.62) * portraitFactor, 410, 900);
-        _camOffset3D.subVectors(threeCamera.position, threeControls.target);
-        const currentFrameDistance = _camOffset3D.length();
-        if (currentFrameDistance > 1) {
-          // Pull in as well as push out; the old camera only ever zoomed farther away.
-          const nextDistance = currentFrameDistance + (desiredFrameDistance - currentFrameDistance) * 0.045;
-          _camOffset3D.setLength(nextDistance);
-          threeCamera.position.copy(threeControls.target).add(_camOffset3D);
-        }
         threeControls.update();
       }
     }
@@ -10712,13 +10701,16 @@ let rpgState={xp:0,level:1,skillPoints:0,zone:"rootwild",spec:null,talents:{},zo
 try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1)rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["rootwild"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone}}catch(_){ }
 let rpgLastKills=STATS.kills;
 
-let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialEnemy=null;
+let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialEnemy=null;
 const RPG_TUTORIAL_STEPS=[
  {title:"Wake beneath the roots",copy:"Drag on the left side of the screen to move. Follow the carved passage and travel a short distance.",ready:()=>rpgTutorialMove>180,button:"Continue"},
  {title:"Learn to vault",copy:"Use the large JUMP button above your main attack. A small vault clears obstacles and gaps.",ready:()=>rpgTutorialJumped,button:"Continue"},
- {title:"Test your mandibles",copy:"Tap the large primary attack button once. You do not need to fight everything you meet.",ready:()=>rpgTutorialAttacked,button:"Continue"},
- {title:"Gather a living cache",copy:"Tap the glowing resource in the chamber near you. Resources restore vitality and grant experience.",ready:()=>rpgTutorialGathered,button:"Continue"},
- {title:"One deliberate fight",copy:"A lone root scavenger is guarding the passage. Approach it and defeat it to finish the field guide.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Finish guide"}
+ {title:"Test your mandibles",copy:"Tap the large primary attack button once. You can defend yourself without picking every fight.",ready:()=>rpgTutorialAttacked,button:"Continue"},
+ {title:"Brace and defend",copy:"Tap GUARD to reduce incoming damage. Timing matters more than button mashing.",ready:()=>rpgTutorialGuarded,button:"Continue"},
+ {title:"Burst forward",copy:"Tap DASH to make a quick reposition through a dangerous stretch of tunnel.",ready:()=>rpgTutorialDashed,button:"Continue"},
+ {title:"Use your special",copy:"Try your special action once. Its effect depends on your current combat state.",ready:()=>rpgTutorialSpecialed,button:"Continue"},
+ {title:"Gather a living cache",copy:"Tap the glowing resource in the chamber near you. Caches restore vitality and grant experience.",ready:()=>rpgTutorialGathered,button:"Continue"},
+ {title:"One deliberate fight",copy:"A lone Root Scavenger is the field guide's only required fight. Approach, attack, and finish it when ready.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Finish guide"}
 ];
 let rpgTutorialRenderKey="";
 function rpgTutorialRender(){
@@ -10728,7 +10720,7 @@ function rpgTutorialRender(){
  const ready=!!step.ready(),key=rpgTutorialStep+":"+ready;
  if(key===rpgTutorialRenderKey)return;rpgTutorialRenderKey=key;
  panel.classList.add("show");
- document.getElementById("rpg-tutorial-step").textContent="FIELD GUIDE · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 05";
+ document.getElementById("rpg-tutorial-step").textContent="FIELD GUIDE · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 08";
  document.getElementById("rpg-tutorial-title").textContent=step.title;
  document.getElementById("rpg-tutorial-copy").textContent=step.copy;
  const next=document.getElementById("rpg-tutorial-next");next.textContent=step.button;next.disabled=!ready;
@@ -10762,6 +10754,9 @@ document.getElementById("rpg-tutorial-next").addEventListener("click",rpgTutoria
 document.getElementById("rpg-tutorial-skip").addEventListener("click",()=>{if(rpgTutorialEnemy)rpgTutorialEnemy.dead=true;rpgState.tutorialDone=true;rpgSave();rpgTutorialRender();rpgToast("Field guide skipped")});
 document.getElementById("act-vault").addEventListener("pointerdown",()=>{rpgTutorialJumped=true},{capture:true});
 document.getElementById("act-primary").addEventListener("pointerdown",()=>{rpgTutorialAttacked=true},{capture:true});
+document.getElementById("act-guard").addEventListener("pointerdown",()=>{rpgTutorialGuarded=true},{capture:true});
+document.getElementById("act-dash").addEventListener("pointerdown",()=>{rpgTutorialDashed=true},{capture:true});
+document.getElementById("act-special").addEventListener("pointerdown",()=>{rpgTutorialSpecialed=true},{capture:true});
 
 function rpgSave(){try{localStorage.setItem(RPG_KEY,JSON.stringify({version:1,data:rpgState}))}catch(_){}}
 function rpgNeed(level){return Math.round(100*Math.pow(level,1.32))}
@@ -10808,7 +10803,7 @@ function rpgEnterZone(id,entrySide=null){
   p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;
   rpgState.zone=id;rpgState.zoneKills=0;
   const map=getRpgTunnelMap(zone,ARENA.squareHalf);
-  const shouldSpawn=zone.id!=="rootwild"||rpgState.tutorialDone;
+  const shouldSpawn=zone.id==="glassfen"||zone.id==="palegrave";
   if(shouldSpawn){
     const route=map.paths.find(path=>path.gate)||map.paths[0];
     const spawn=route.points[Math.min(1,route.points.length-1)];

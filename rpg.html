@@ -2122,7 +2122,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RPG_ZONES } from './rpg/zones/registry.js';
 import { oppositeZoneSide, zoneEntryPoint } from './rpg/world/traversal.js';
-import { drawRpgTerrain, findRpgPoi } from './rpg/world/terrain.js';
+import { drawRpgTerrain, findRpgPoi, getRpgTerrainFeatures, resolveRpgObstacle, findRpgHazard } from './rpg/world/terrain.js';
 
 (function() {
   // --- ORGANIC FOLEY AUDIO SYNTHESIZER ---
@@ -10665,6 +10665,7 @@ import { drawRpgTerrain, findRpgPoi } from './rpg/world/terrain.js';
     }
 
     updatePhysics(dt);
+    rpgTickEnvironment(dt);
     rpgTickTraversal();
 
     if (CONFIG.viewMode === "3d") {
@@ -10705,6 +10706,23 @@ function rpgNeed(level){return Math.round(100*Math.pow(level,1.32))}
 function rpgToast(message){const el=document.getElementById("rpg-toast");if(!el)return;el.textContent=message;el.classList.add("show");clearTimeout(rpgToast.timer);rpgToast.timer=setTimeout(()=>el.classList.remove("show"),1900)}
 function rpgRefresh(){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES[0],need=rpgNeed(rpgState.level),xp=rpgState.xp;document.getElementById("rpg-level").textContent="LVL "+rpgState.level;document.getElementById("rpg-zone-name").textContent=zone.name.toUpperCase()+" · "+zone.tag.toUpperCase();document.getElementById("rpg-xp-label").textContent=xp+" / "+need+" XP";document.getElementById("rpg-xp-fill").style.width=Math.min(100,xp/need*100)+"%";document.getElementById("rpg-points").textContent=rpgState.skillPoints+" talent points"}
 function rpgAwardXP(amount,reason="Victory"){rpgState.xp+=Math.max(0,Math.round(amount));let leveled=0;while(rpgState.xp>=rpgNeed(rpgState.level)){rpgState.xp-=rpgNeed(rpgState.level);rpgState.level++;rpgState.skillPoints++;leveled++}rpgSave();rpgRefresh();rpgToast(leveled?"LEVEL UP · "+rpgState.level+" · +1 TALENT POINT":"+"+Math.round(amount)+" XP · "+reason)}
+let rpgHazardDamageTimer=0,rpgHazardToastAt=0;
+function rpgTickEnvironment(dt){
+  const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;
+  const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;
+  const nearby=getRpgTerrainFeatures(zone.id,{minX:p.x-150,minY:p.y-150,maxX:p.x+150,maxY:p.y+150});
+  for(const obstacle of nearby){if(!obstacle.solid)continue;const hit=resolveRpgObstacle(p.x,p.y,p.vx,p.vy,p.headRadius||18,obstacle);if(hit.collided){p.x=hit.x;p.y=hit.y;p.vx=hit.vx;p.vy=hit.vy;p.currentSpeed=Math.min(p.currentSpeed||0,1.2);p.isAutoNavigating=false;p.moveWaypoint=null;if(performance.now()-rpgHazardToastAt>1500){rpgHazardToastAt=performance.now();rpgToast("Blocked by terrain");}}}
+  const hazard=findRpgHazard(zone.id,p.x,p.y);if(!hazard){rpgHazardDamageTimer=0;return;}
+  const factor=hazard.kind==="spore"?.72:hazard.kind==="acid"?.94:hazard.kind==="vent"?.82:.9;
+  p.vx*=factor;p.vy*=factor;p.currentSpeed*=factor;
+  rpgHazardDamageTimer-=dt*16.6667;
+  if(rpgHazardDamageTimer<=0){
+    const damage=hazard.kind==="spore"?1.8:hazard.kind==="acid"?4.2:hazard.kind==="vent"?3.2:3.8;
+    p.currentHp=Math.max(0,p.currentHp-damage);p.health=Math.max(0,p.currentHp/Math.max(1,p.maxHealth));rpgHazardDamageTimer=480;
+    if(performance.now()-rpgHazardToastAt>1800){rpgHazardToastAt=performance.now();rpgToast(({spore:"Spore exposure",acid:"Corrosive ground",vent:"Scalding vent",thorn:"Void thorn damage"})[hazard.kind]);}
+    if(p.currentHp<=0){p.dead=true;p.health=0;p.releaseBackMount?.(false);rpgToast("Environmental hazard killed you");}
+  }
+}
 function rpgTryCollectPoi(x,y){const poi=findRpgPoi(rpgState.zone,x,y,76);if(!poi)return false;const player=centipedes.find(c=>c.isPlayer&&!c.dead);if(!player||Math.hypot(player.x-poi.x,player.y-poi.y)>112)return false;if(rpgState.collectedResources.includes(poi.id)){rpgToast("Already gathered");return true}rpgState.collectedResources.push(poi.id);const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(p){const heal=poi.kind==="fruit"||poi.kind==="root"||poi.kind==="pool";if(heal){p.currentHp=Math.min(p.maxHealth,p.currentHp+Math.max(8,p.maxHealth*.12));p.health=p.currentHp/p.maxHealth}}const xp=({fruit:18,root:24,spore:30,pool:28,ore:32,shard:42,relic:55})[poi.kind]||20;rpgAwardXP(xp,"resource discovered");rpgSave();return true}
 function rpgOpen(id){document.querySelectorAll(".rpg-panel").forEach(p=>p.classList.remove("open"));document.getElementById(id)?.classList.add("open")}
 function rpgRenderZones(){const host=document.getElementById("rpg-zone-list");host.innerHTML="";const current=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES[0];for(const z of RPG_ZONES){const route=current.exits.find(e=>e.to===z.id),card=document.createElement("div");card.className="rpg-card";const known=rpgState.discoveredZones.includes(z.id);card.innerHTML="<strong>"+z.name+"</strong><small>"+z.tag+" · Recommended level "+z.level+"<br>"+z.desc+"<br>"+(z.id===current.id?"YOU ARE HERE":route?"Exit "+route.side.toUpperCase()+" · Gate requirement: level "+route.unlock:known?"Previously visited · No direct route":"Unexplored region")+"</small>";const b=document.createElement("button");b.textContent=z.id===current.id?"CURRENT REGION":route?"TRAVEL THROUGH WORLD GATE": "NO DIRECT ROUTE";b.disabled=z.id===current.id||!route||rpgState.level<route.unlock;b.addEventListener("click",()=>rpgToast("Find the "+route.side+" gate and travel on foot"));card.appendChild(b);host.appendChild(card)}}

@@ -2120,6 +2120,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RPG_ZONES } from './rpg/zones/registry.js';
 
 (function() {
   // --- ORGANIC FOLEY AUDIO SYNTHESIZER ---
@@ -10676,12 +10677,6 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 
 /* CENTI RPG layer: progression, talent specialisations and modular region loading. */
-const RPG_ZONES = [
- {id:"rootwild",name:"The Rootwild",tag:"Safe frontier",level:1,unlock:1,hue:112,desc:"Moss corridors, scavengers and small pack hunters.",foes:["Mossback","Root Stalker","Barkjaw"]},
- {id:"glassfen",name:"Glassfen Mire",tag:"Venom wetlands",level:4,unlock:3,hue:166,desc:"Acid pools and ambush predators. Venom and mobility are rewarded.",foes:["Fen Ripper","Glass Widow","Mire Brute"]},
- {id:"ironhollow",name:"Ironhollow",tag:"Armoured depths",level:8,unlock:6,hue:32,desc:"Dense chitin, narrow tunnels and heavily armoured rivals.",foes:["Ironback","Cinder Mauler","Burrow King"]},
- {id:"palegrave",name:"The Palegrave",tag:"Apex territory",level:14,unlock:10,hue:278,desc:"An unstable frontier ruled by large apex organisms.",foes:["Pale Reaver","Wraith Coil","The Old Hunger"]}
-];
 const RPG_TALENTS = [
  {id:"fang",name:"Rending Fangs",branch:"Predator",desc:"Increase attack pressure and bite damage.",max:3,apply:p=>{p.traits.attack=(p.traits.attack||1)+.12}},
  {id:"carapace",name:"Layered Chitin",branch:"Warden",desc:"Increase armour and maximum vitality.",max:3,apply:p=>{p.traits.defense=(p.traits.defense||1)+.14;p.maxHealth*=1.06;p.currentHp=Math.min(p.maxHealth,p.currentHp+12)}},
@@ -10714,6 +10709,7 @@ rpgRefresh();rpgRenderZones();rpgRenderTalents();rpgRenderSpecs();
 
   resizeCanvases();
   resetArena();
+  rpgEnterZone(rpgState.zone);
 
   // A fresh launch should be live. resetArena() intentionally pauses when
   // invoked by the Reset button, so only override that state during startup.

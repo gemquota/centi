@@ -14,10 +14,15 @@ test("tunnel map connects the central chamber to each registered gate",()=>{
  }
 });
 
-test("tunnel map generation is deterministic and regionally decorated",()=>{
- assert.deepEqual(getRpgTunnelMap(zone,1400),getRpgTunnelMap(zone,1400));
- assert.ok(getRpgTunnelMap(zone,1400).chambers.length>=3);
- assert.ok(getRpgTunnelMap(zone,1400).resources.length>=3);
+test("tunnel map generation is deterministic, wider and regionally decorated",()=>{
+ const map=getRpgTunnelMap(zone,1400);
+ assert.deepEqual(map,getRpgTunnelMap(zone,1400));
+ assert.ok(map.chambers.length>=3);
+ assert.ok(map.resources.length>=3);
+ const routes=map.paths.filter(path=>path.gate);
+ assert.ok(routes.every(path=>path.width>=228));
+ assert.ok(new Set(routes.map(path=>path.width)).size>1);
+ assert.ok(map.paths.filter(path=>path.branch).every(path=>path.width>=142));
 });
 
 test("tunnel collision permits corridor travel and blocks movement through walls",()=>{

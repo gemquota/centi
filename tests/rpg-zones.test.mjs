@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { RPG_ZONES, registerRpgZone } from "../rpg/zones/registry.js";
 
 test("RPG zone registry exposes the starter regions", () => {
-  assert.deepEqual(RPG_ZONES.map(zone => zone.id), ["crownfall", "rootwild", "glassfen", "ironhollow", "palegrave"]);\n  assert.equal(RPG_ZONES[0].tag, "Occupied royal seat");\n  assert.match(RPG_ZONES[0].desc, /Grasshopper Dominion/);
+  assert.deepEqual(RPG_ZONES.map(zone => zone.id), ["crownfall", "rootwild", "glassfen", "ironhollow", "palegrave"]);
+  assert.equal(RPG_ZONES[0].tag, "Occupied royal seat");
+  assert.match(RPG_ZONES[0].desc, /Grasshopper Dominion/);
   assert.ok(RPG_ZONES.every(zone => Object.isFrozen(zone) && Object.isFrozen(zone.foes)));
 });
 
@@ -22,7 +24,8 @@ test("starter zone routes form a reciprocal connected graph", () => {
 test("zone gate helpers map exits to the opposite entry edge", () => {
   assert.equal(oppositeZoneSide("east"), "west");
   assert.deepEqual(zoneEntryPoint("west", 1000), {x:-720,y:0});
-  assert.equal(findZoneExit(RPG_ZONES.find(zone => zone.id === "rootwild"), "east").to, "glassfen");\n  assert.equal(findZoneExit(RPG_ZONES[0], "south").to, "rootwild");
+  assert.equal(findZoneExit(RPG_ZONES.find(zone => zone.id === "rootwild"), "east").to, "glassfen");
+  assert.equal(findZoneExit(RPG_ZONES[0], "south").to, "rootwild");
 });
 
 import { readFileSync } from "node:fs";

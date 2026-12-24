@@ -1729,7 +1729,7 @@
 #rpg-tutorial{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));transform:none;width:auto;max-width:390px;max-height:38dvh;overflow:auto;box-sizing:border-box}
 .rpg-panel{box-sizing:border-box;left:12px;right:12px;top:50%;width:auto;max-width:540px;margin:auto;transform:translateY(-50%);max-height:min(76dvh,700px)}
 .rpg-layout-handle{position:absolute;left:8px;top:7px;z-index:4;display:flex;gap:5px;align-items:center;touch-action:none;user-select:none}
-.rpg-layout-handle button{padding:4px 7px!important;min-width:28px;min-height:26px;font-size:11px!important;line-height:1}
+.rpg-layout-handle button,.rpg-layout-handle .rpg-layout-hide{padding:4px 7px!important;min-width:28px;min-height:26px;font-size:11px!important;line-height:1;display:inline-block;border:1px solid #416b70;border-radius:7px;background:#10252c;color:#e8fffa;font-weight:800;cursor:pointer}
 .rpg-layout-grip{font:900 10px ui-monospace,monospace;color:#a7d6c8;letter-spacing:.08em;padding:5px 7px;border:1px solid #345b58;border-radius:7px;background:#0b1a20;cursor:move}
 .rpg-layout-managed{position:fixed!important;box-sizing:border-box}
 #rpg-layout-dock{position:fixed;z-index:250;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:5px;max-width:min(230px,calc(100vw - 20px));justify-content:flex-end;pointer-events:none}
@@ -10984,9 +10984,9 @@ document.getElementById("act-special").addEventListener("pointerdown",()=>{rpgTu
  }
  for(const [label,selector] of targets){
   const el=document.querySelector(selector);if(!el)continue;const key=selector;el.classList.add("rpg-layout-managed");
-  const handle=document.createElement("div");handle.className="rpg-layout-handle";
+  const handle=document.createElement("span");handle.className="rpg-layout-handle";
   const grip=document.createElement("span");grip.className="rpg-layout-grip";grip.textContent="⠿ "+label;
-  const hide=document.createElement("button");hide.type="button";hide.textContent="Hide";hide.addEventListener("click",e=>{e.stopPropagation();saved[key]={...(saved[key]||{}),hidden:true};el.classList.add("rpg-layout-hidden");persist();renderDock()});
+  const hide=document.createElement("span");hide.className="rpg-layout-hide";hide.textContent="Hide";hide.setAttribute("role","button");hide.tabIndex=0;const hideItem=e=>{e.stopPropagation();saved[key]={...(saved[key]||{}),hidden:true};el.classList.add("rpg-layout-hidden");persist();renderDock()};hide.addEventListener("click",hideItem);hide.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hideItem(e)}});
   handle.append(grip,hide);el.appendChild(handle);entries.push({label,key,el});
   const v=saved[key]||{};if(v.hidden)el.classList.add("rpg-layout-hidden");
   if(Number.isFinite(v.x)&&Number.isFinite(v.y)){el.style.left=v.x+"px";el.style.top=v.y+"px";el.style.right="auto";el.style.bottom="auto";el.style.transform="none"}

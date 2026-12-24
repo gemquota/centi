@@ -27,6 +27,13 @@ test("outside Crownfall, distinct factions can fight and matching factions stay 
   assert.equal(canRpgEngage({species:"centipede"}, {species:"centipede"}, "rootwild"), true);
 });
 
+test("protected field-guide NPCs are excluded from combat in every region", () => {
+  const moss = {rpgFaction:"centipede-kingdom",rpgProtected:true};
+  assert.equal(canRpgEngage(player, moss, "crownfall"), false);
+  assert.equal(canRpgEngage(hopper, moss, "crownfall"), false);
+  assert.equal(canRpgEngage(rival, moss, "rootwild"), false);
+});
+
 test("dead, missing and self targets are never engageable", () => {
   assert.equal(canRpgEngage(player, player, "rootwild"), false);
   assert.equal(canRpgEngage(player, {...hopper,dead:true}, "crownfall"), false);

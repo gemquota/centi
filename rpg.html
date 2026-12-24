@@ -10280,11 +10280,11 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
   const joystickToggle = document.getElementById("setting-joystick");
   const combatToggle = document.getElementById("setting-combat");
   const hintsToggle = document.getElementById("setting-control-hints");
-  const joystickZone = document.getElementById("touch-joystick-zone");
+  const settingsJoystickZone = document.getElementById("touch-joystick-zone");
   const actionPad = document.getElementById("action-pad");
   const joystickHint = document.querySelector(".joystick-hint");
   const applyTouchControlSettings = () => {
-    joystickZone?.classList.toggle("controls-hidden", !joystickToggle?.checked);
+    settingsJoystickZone?.classList.toggle("controls-hidden", !joystickToggle?.checked);
     actionPad?.classList.toggle("controls-hidden", !combatToggle?.checked);
     if (joystickHint) joystickHint.hidden = !hintsToggle?.checked;
   };

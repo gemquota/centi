@@ -5327,6 +5327,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
   }
 
   joystickZone.addEventListener("pointerdown", e => {
+    e.stopPropagation();rpgAssistantApproach=false;
+    const p=centipedes.find(c=>c.isPlayer);if(p){p.moveWaypoint=null;p.lockedTarget=null;p.isAutoNavigating=false;}
     if (e.pointerType === "touch" || e.button === 0) {
       onJoyStart(e.clientX, e.clientY, e.pointerId);
     }
@@ -5691,6 +5693,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     const player = centipedes.find(c => c.isPlayer);
     if (!player || player.dead) return;
 
+    const guide=rpgEnsureAssistant();if(guide&&Math.hypot(guide.x-worldX,guide.y-worldY)<guide.headRadius+42){rpgApproachAssistant();return;}
     // Check if tapping on an enemy centipede (head or body segment)
     let clickedEnemy = null;
     let minD = Infinity;
@@ -5733,6 +5736,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
   }
 
   canvas2D.addEventListener("pointerdown", e => {
+    if(e.target!==canvas2D||INPUT.isTouchDriving)return;
     sound.init();
     INPUT.isDown = true;
     INPUT.hasMovedMouse = true;
@@ -5758,6 +5762,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
   const _rayHit3D = new THREE.Vector3();
 
   canvas3D.addEventListener("pointerdown", e => {
+    if(e.target!==canvas3D||INPUT.isTouchDriving)return;
     sound.init();
     const player = centipedes.find(c => c.isPlayer);
     if (player && player.dead) { respawnPlayer(); return; }
@@ -6104,6 +6109,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       true
     );
     centipedes.push(player);
+    rpgEnsureAssistant();
     selectedFighter = player;
     camera2D.x = player.x;
     camera2D.y = player.y;
@@ -10881,6 +10887,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     updatePhysics(dt);
     rpgTickEnvironment(dt);
     rpgTickTutorial(dt);
+    rpgTickAssistant();
     rpgTickTraversal();
 
     if (CONFIG.viewMode === "3d") {
@@ -10897,6 +10904,15 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     requestAnimationFrame(loop);
   }
 
+
+
+/* Friendly field-guide centipede NPC and walk-up interaction. */
+let rpgAssistant=null,rpgAssistantApproach=false,rpgAssistantDialogueOpen=false,rpgAssistantUi=null;
+function rpgEnsureAssistant(){if(rpgAssistant&&!rpgAssistant.dead&&centipedes.includes(rpgAssistant))return rpgAssistant;const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return null;rpgAssistant=new Centipede(nextId++,"Moss",p.x+190,p.y+115,12,{hue:145,size:.88,attack:.35,defense:1.25,speed:.82,carnivory:0});rpgAssistant.rpgAssistant=true;rpgAssistant.rpgPassive=true;rpgAssistant.rpgAggroRadius=0;rpgAssistant.traits.carnivory=0;centipedes.push(rpgAssistant);return rpgAssistant}
+function rpgBuildAssistantUi(){if(rpgAssistantUi)return rpgAssistantUi;const root=document.createElement("div");root.id="rpg-assistant-ui";root.innerHTML='<button id="rpg-assistant-bubble" aria-label="Talk to Moss">!</button><button id="rpg-assistant-interact">TAP TO INTERACT</button><section id="rpg-assistant-dialogue" role="dialog" aria-live="polite"><div class="rpg-assistant-name">MOSS · FIELD GUIDE</div><p id="rpg-assistant-line">The tunnels are safer when you know who lives in them.</p><button id="rpg-assistant-close">CONTINUE</button></section>';const style=document.createElement("style");style.textContent='#rpg-assistant-bubble{position:fixed;z-index:48;display:none;width:34px;height:34px;border:2px solid #ffe08a;border-radius:50%;background:#182b2b;color:#ffe08a;font:900 22px system-ui;box-shadow:0 0 16px #ffd45a88}#rpg-assistant-interact{position:fixed;z-index:49;display:none;left:50%;bottom:112px;transform:translateX(-50%);padding:12px 18px;border:1px solid #6df0c5;border-radius:24px;background:#102c2b;color:#d8fff1;font:800 12px system-ui;letter-spacing:.08em}#rpg-assistant-dialogue{position:fixed;z-index:70;display:none;left:50%;bottom:18px;transform:translateX(-50%);width:min(440px,calc(100vw - 28px));padding:16px 18px;background:rgba(8,22,29,.97);border:1px solid #62d9b5;border-radius:14px;box-shadow:0 12px 40px #000b;color:#e8fff8;font:14px/1.5 system-ui}#rpg-assistant-dialogue p{margin:8px 0 14px}#rpg-assistant-dialogue button{padding:8px 14px;border:1px solid #62d9b5;border-radius:8px;background:#17483e;color:white;font-weight:800}.rpg-assistant-name{font-size:10px;letter-spacing:.16em;color:#8af0cf;font-weight:900}';document.head.appendChild(style);document.body.appendChild(root);const bubble=root.querySelector("#rpg-assistant-bubble"),interact=root.querySelector("#rpg-assistant-interact"),dialogue=root.querySelector("#rpg-assistant-dialogue");const start=()=>rpgApproachAssistant();bubble.addEventListener("pointerdown",e=>{e.stopPropagation();e.preventDefault();start()});interact.addEventListener("click",start);root.querySelector("#rpg-assistant-close").addEventListener("click",()=>{rpgAssistantDialogueOpen=false;dialogue.style.display="none"});rpgAssistantUi={root,bubble,interact,dialogue};return rpgAssistantUi}
+function rpgApproachAssistant(){const p=centipedes.find(c=>c.isPlayer&&!c.dead),npc=rpgEnsureAssistant();if(!p||!npc)return;const ui=rpgBuildAssistantUi();rpgAssistantDialogueOpen=false;ui.dialogue.style.display="none";p.lockedTarget=null;p.moveWaypoint={x:npc.x-Math.cos(npc.heading)*82,y:npc.y-Math.sin(npc.heading)*82};p.isAutoNavigating=true;rpgAssistantApproach=true;if(INPUT.isTouchDriving){INPUT.isTouchDriving=false;INPUT.touchSpeed=0}}
+function rpgStartAssistantDialogue(){const ui=rpgBuildAssistantUi(),p=centipedes.find(c=>c.isPlayer&&!c.dead);rpgAssistantApproach=false;rpgAssistantDialogueOpen=true;if(p){p.moveWaypoint=null;p.isAutoNavigating=false;p.lockedTarget=null}ui.dialogue.style.display="block";const line=document.getElementById("rpg-assistant-line");if(line)line.textContent="You found me. I'm Moss, a tunnel-walker and keeper of local knowledge. I can help you read the routes, creatures and old burrows. Start by exploring the marked passages, and keep your antennae alert."}
+function rpgTickAssistant(){const ui=rpgBuildAssistantUi(),npc=rpgEnsureAssistant(),p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!npc||!p)return;const d=Math.hypot(npc.x-p.x,npc.y-p.y),near=d<190;ui.interact.style.display=near&&!rpgAssistantDialogueOpen?"block":"none";let sx,sy,visible=true;if(CONFIG.viewMode==="3d"&&threeCamera&&threeSceneReady){const v=new THREE.Vector3(npc.x-ARENA.cx,Math.max(0,npc.z)+npc.headRadius*2+28,npc.y-ARENA.cy).project(threeCamera);sx=(v.x*.5+.5)*innerWidth;sy=(-v.y*.5+.5)*innerHeight;visible=v.z>-1&&v.z<1}else{sx=(npc.x-camera2D.x)*camera2D.zoom+innerWidth/2;sy=(npc.y-camera2D.y)*camera2D.zoom+innerHeight/2-(npc.headRadius*2+22)*camera2D.zoom}ui.bubble.style.left=(sx-17)+"px";ui.bubble.style.top=(sy-17)+"px";ui.bubble.style.display=visible&&!rpgAssistantDialogueOpen?"block":"none";if(rpgAssistantApproach&&d<105)rpgStartAssistantDialogue()}
 
 /* CENTI RPG layer: progression, talent specialisations and modular region loading. */
 const RPG_TALENTS = [

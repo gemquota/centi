@@ -10990,12 +10990,12 @@ document.getElementById("act-special").addEventListener("pointerdown",()=>{rpgTu
   const el=document.querySelector(selector);if(!el)continue;const key=selector;el.classList.add("rpg-layout-managed");
   const handle=document.createElement("span");handle.className="rpg-layout-handle";
   const grip=document.createElement("span");grip.className="rpg-layout-grip";grip.textContent="⠿ "+label;
-  const hide=document.createElement("span");hide.className="rpg-layout-hide";hide.textContent="Hide";hide.setAttribute("role","button");hide.tabIndex=0;const hideItem=e=>{e.stopPropagation();saved[key]={...(saved[key]||{}),hidden:true};el.classList.add("rpg-layout-hidden");persist();renderDock()};hide.addEventListener("click",hideItem);hide.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hideItem(e)}});
+  const hide=document.createElement("span");hide.className="rpg-layout-hide";hide.textContent="Hide";hide.setAttribute("role","button");hide.tabIndex=0;const hideItem=e=>{e.stopPropagation();saved[key]={...(saved[key]||{}),hidden:true};el.classList.add("rpg-layout-hidden");persist();renderDock()};hide.addEventListener("pointerdown",e=>e.stopPropagation());hide.addEventListener("click",hideItem);hide.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hideItem(e)}});
   handle.append(grip,hide);el.appendChild(handle);entries.push({label,key,el});
   const v=saved[key]||{};if(v.hidden)el.classList.add("rpg-layout-hidden");
   if(Number.isFinite(v.x)&&Number.isFinite(v.y)){el.style.left=v.x+"px";el.style.top=v.y+"px";el.style.right="auto";el.style.bottom="auto";el.style.transform="none"}
   let drag=null;
-  grip.addEventListener("pointerdown",e=>{const r=el.getBoundingClientRect();drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};grip.setPointerCapture?.(e.pointerId);e.preventDefault()});
+  grip.addEventListener("pointerdown",e=>{e.stopPropagation();const r=el.getBoundingClientRect();drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};grip.setPointerCapture?.(e.pointerId);e.preventDefault()});
   grip.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const x=Math.max(0,Math.min(innerWidth-el.offsetWidth,e.clientX-drag.dx)),y=Math.max(0,Math.min(innerHeight-el.offsetHeight,e.clientY-drag.dy));el.style.left=x+"px";el.style.top=y+"px";el.style.right="auto";el.style.bottom="auto";el.style.transform="none";saved[key]={...(saved[key]||{}),x,y};persist()});
   const stop=e=>{if(drag&&drag.id===e.pointerId)drag=null};grip.addEventListener("pointerup",stop);grip.addEventListener("pointercancel",stop);
  }

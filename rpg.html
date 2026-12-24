@@ -11053,7 +11053,7 @@ function rpgTickEnvironment(dt){
   const hit=resolveRpgTunnelPosition(zone,localX,localY,p.headRadius||18,ARENA.squareHalf);
   if(hit.collided){
     p.x=ARENA.cx+hit.x;p.y=ARENA.cy+hit.y;
-    p.vx*=.35;p.vy*=.35;p.isAutoNavigating=false;p.moveWaypoint=null;
+    p.vx*=.35;p.vy*=.35;p.isAutoNavigating=false;p.moveWaypoint=null;p.moveRoute=[];
     if(performance.now()-rpgHazardToastAt>1800){rpgHazardToastAt=performance.now();rpgToast("The tunnel wall blocks your path");}
   }
 }

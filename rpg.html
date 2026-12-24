@@ -2125,7 +2125,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RPG_ZONES } from './rpg/zones/registry.js';
 import { oppositeZoneSide, zoneEntryPoint } from './rpg/world/traversal.js';
-import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPosition } from './rpg/world/tunnels.js';
+import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPosition, getRpgCavernProfile } from './rpg/world/tunnels.js';
 
 (function() {
   // --- ORGANIC FOLEY AUDIO SYNTHESIZER ---
@@ -9177,8 +9177,110 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     threeSceneReady = true;
   }
 
+  function rebuildRpgCavern() {
+    if (!threeArenaGroup || !document.getElementById("rpg-tutorial")) return;
+    const zone = RPG_ZONES.find(z => z.id === rpgState.zone) || RPG_ZONES[0];
+    const map = getRpgTunnelMap(zone, ARENA.squareHalf);
+    const profile = getRpgCavernProfile(zone);
+    const group = new THREE.Group();
+    group.name = "rpg-cavern:" + zone.id;
+
+    const floorMat = new THREE.MeshStandardMaterial({color:profile.floor,roughness:.96,metalness:.02});
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.squareHalf*2+500,ARENA.squareHalf*2+500),floorMat);
+    floor.rotation.x=-Math.PI/2;floor.position.y=-8;floor.receiveShadow=true;group.add(floor);
+
+    // Inward-facing shell encloses the whole region in one immense underground space.
+    const shellMat = new THREE.MeshStandardMaterial({color:profile.rock,roughness:1,metalness:.02,side:THREE.BackSide});
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(1,32,22),shellMat);
+    shell.scale.set(profile.ceiling,profile.ceiling*.48,profile.ceiling);
+    shell.position.y=profile.ceiling*.16;shell.frustumCulled=false;group.add(shell);
+
+    const rimMat = new THREE.MeshStandardMaterial({color:profile.edge,roughness:.92});
+    const floorEdge = new THREE.Mesh(new THREE.RingGeometry(ARENA.squareHalf*.96,ARENA.squareHalf*1.16,64),rimMat);
+    floorEdge.rotation.x=-Math.PI/2;floorEdge.position.y=-4;group.add(floorEdge);
+
+    // 3D passage floors and shoulders use the exact 2D tunnel control points.
+    const corridorMat = new THREE.MeshStandardMaterial({color:profile.floor,roughness:.9});
+    const wallMat = new THREE.MeshStandardMaterial({color:profile.edge,roughness:1});
+    for (const path of map.paths) {
+      const curve = new THREE.CatmullRomCurve3(path.points.map(v=>new THREE.Vector3(v.x,0,v.y)));
+      const divisions = Math.max(5,Math.min(13,Math.ceil(curve.getLength()/190)));
+      const pts = curve.getSpacedPoints(divisions);
+      for (let i=1;i<pts.length;i++) {
+        const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+        if(len<1)continue;
+        const angle=-Math.atan2(dz,dx),midX=(a.x+b.x)*.5,midZ=(a.z+b.z)*.5,width=path.width;
+        const slab=new THREE.Mesh(new THREE.BoxGeometry(len+12,12,width),corridorMat);
+        slab.position.set(midX,-1,midZ);slab.rotation.y=angle;group.add(slab);
+        for(const side of [-1,1]) {
+          const shoulder=new THREE.Mesh(new THREE.BoxGeometry(len+12,58,30),wallMat);
+          shoulder.position.set(midX,26,midZ+side*(width*.5+8));
+          shoulder.rotation.y=angle;shoulder.castShadow=true;group.add(shoulder);
+        }
+      }
+    }
+
+    for(const chamber of map.chambers) {
+      const disk=new THREE.Mesh(new THREE.CircleGeometry(chamber.radius,32),corridorMat);
+      disk.rotation.x=-Math.PI/2;disk.position.set(chamber.x,-.2,chamber.y);group.add(disk);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(chamber.radius*.92,8,5,36),rimMat);
+      ring.rotation.x=Math.PI/2;ring.position.set(chamber.x,3,chamber.y);group.add(ring);
+    }
+
+    // Stalactites frame the cavern perimeter. Geometry remains static between zones.
+    const stalGeo=new THREE.ConeGeometry(1,1,6),stalMat=new THREE.MeshStandardMaterial({color:profile.edge,roughness:1});
+    for(let i=0;i<18;i++) {
+      const angle=i/18*Math.PI*2,radius=ARENA.squareHalf*(1.18+(i%3)*.08),height=150+(i%4)*48;
+      const spike=new THREE.Mesh(stalGeo,stalMat);
+      spike.scale.set(44+(i%3)*12,height,44+(i%4)*9);
+      spike.position.set(Math.cos(angle)*radius,profile.ceiling*.24-height*.5,Math.sin(angle)*radius);
+      spike.rotation.z=Math.PI;spike.castShadow=true;group.add(spike);
+    }
+
+    // Distinct biome landmarks: fungal roots, flooded crystal beds, basalt ore,
+    // or fossil-like pale spires. A seeded layout keeps landmarks stable on reload.
+    const crystalGeo=new THREE.ConeGeometry(1,1,6);
+    const crystalMat=new THREE.MeshStandardMaterial({color:profile.glow,emissive:profile.glow,emissiveIntensity:.16,roughness:.38,metalness:.12});
+    const accentMat=new THREE.MeshStandardMaterial({color:profile.accent,emissive:profile.glow,emissiveIntensity:.1,roughness:.55});
+    const waterMat=new THREE.MeshStandardMaterial({color:profile.water,roughness:.2,metalness:.24,transparent:true,opacity:.82});
+    let seed=zone.id.split("").reduce((n,c)=>((n*33+c.charCodeAt(0))>>>0),17);
+    const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    for(let i=0;i<12;i++) {
+      const angle=rand()*Math.PI*2,radius=ARENA.squareHalf*(.22+rand()*.68),x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+      if(profile.flora==="fungal-roots") {
+        const trunk=new THREE.Mesh(new THREE.CylinderGeometry(12,24,120+rand()*150,7),wallMat);
+        trunk.position.set(x,55,z);trunk.rotation.z=(rand()-.5)*.5;group.add(trunk);
+        const cap=new THREE.Mesh(new THREE.SphereGeometry(48+rand()*22,8,6),accentMat);
+        cap.scale.y=.34;cap.position.set(x,125+rand()*80,z);group.add(cap);
+      } else if(profile.flora==="crystal-wetland") {
+        const pool=new THREE.Mesh(new THREE.CircleGeometry(90+rand()*100,20),waterMat);
+        pool.rotation.x=-Math.PI/2;pool.position.set(x,-2,z);group.add(pool);
+        const reed=new THREE.Mesh(crystalGeo,crystalMat);reed.scale.set(24,130+rand()*180,24);reed.position.set(x+36,65,z-28);group.add(reed);
+      } else if(profile.flora==="basalt-ore") {
+        const basalt=new THREE.Mesh(new THREE.CylinderGeometry(38,54,180+rand()*130,6),wallMat);
+        basalt.position.set(x,80,z);group.add(basalt);
+        const ore=new THREE.Mesh(crystalGeo,crystalMat);ore.scale.set(36,100+rand()*110,36);ore.position.set(x+48,45,z+26);group.add(ore);
+      } else {
+        const spire=new THREE.Mesh(crystalGeo,crystalMat);spire.scale.set(34,180+rand()*180,34);spire.position.set(x,90,z);group.add(spire);
+        const fossil=new THREE.Mesh(new THREE.TorusGeometry(70,8,5,20),accentMat);
+        fossil.position.set(x+80,25,z+45);fossil.rotation.x=Math.PI/2;group.add(fossil);
+      }
+    }
+
+    for(const exit of zone.exits) {
+      const side={east:[1,0],west:[-1,0],north:[0,-1],south:[0,1]}[exit.side]||[1,0];
+      const x=side[0]*ARENA.squareHalf*.9,z=side[1]*ARENA.squareHalf*.9;
+      const gate=new THREE.Mesh(new THREE.TorusGeometry(54,8,7,28),new THREE.MeshStandardMaterial({color:0x5ff4d0,emissive:0x1a8f78,emissiveIntensity:.55}));
+      gate.position.set(x,78,z);gate.rotation.x=Math.PI/2;group.add(gate);
+      const beam=new THREE.Mesh(new THREE.CylinderGeometry(5,5,180,8),new THREE.MeshBasicMaterial({color:0x38f2c7,transparent:true,opacity:.3}));
+      beam.position.set(x,85,z);group.add(beam);
+    }
+    threeArenaGroup.add(group);
+  }
+
   function rebuild3DArena() {
     if (!threeArenaGroup) return;
+    const isRpgWorld = !!document.getElementById("rpg-tutorial");
     while (threeArenaGroup.children.length > 0) {
       const obj = threeArenaGroup.children[0];
       threeArenaGroup.remove(obj);
@@ -9200,6 +9302,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       floorMesh.receiveShadow = true;
       threeArenaGroup.add(floorMesh);
 
+      if (!isRpgWorld) {
       // Tactical Grid overlay across 4x arena
       const gridDivs = Math.max(16, Math.round((sq * 2) / 140));
       const grid = new THREE.GridHelper(sq * 2, gridDivs, 0x2b6075, 0x183444);
@@ -9274,6 +9377,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
           threeArenaGroup.add(zMesh, zEdge);
         }
       }
+      }
     } else {
       // Circular Colosseum Floor & Rim
       const floorGeo = new THREE.CircleGeometry(ARENA.radius, 72);
@@ -9308,8 +9412,10 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       threeArenaGroup.add(wallMesh);
     }
 
+    if (isRpgWorld) rebuildRpgCavern();
+
     // 3D Pillars
-    for (const p of ARENA.pillars) {
+    for (const p of (isRpgWorld ? [] : ARENA.pillars)) {
       const pilGeo = new THREE.CylinderGeometry(p.r, p.r * 1.06, 120, 24);
       const pilMat = new THREE.MeshStandardMaterial({ color: 0x1f3c50, roughness: 0.35, metalness: 0.6 });
       const pilMesh = new THREE.Mesh(pilGeo, pilMat);
@@ -10815,7 +10921,7 @@ function rpgEnterZone(id,entrySide=null){
   rpgSave();rpgRefresh();rpgRenderZones();
   document.querySelectorAll(".rpg-panel").forEach(x=>x.classList.remove("open"));
   camera2D.x=p.x;camera2D.y=p.y;camera2D.initialized=true;
-  if(CONFIG.viewMode==="3d")resetThreeCamera(p);
+  if(CONFIG.viewMode==="3d"){rebuild3DArena();resetThreeCamera(p);}
   rpgTransitionUntil=performance.now()+900;
   rpgToast("Entered "+zone.name);
 }

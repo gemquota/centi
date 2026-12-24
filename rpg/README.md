@@ -23,8 +23,19 @@ Register a zone in `zones/registry.js`. Its exits define which tunnel routes are
 
 ## Current limitations
 
-- The current bespoke tunnel renderer is 2D. The inherited 3D combat renderer does not yet draw tunnel geometry.
+- 3D mode builds a biome-specific underground cavern shell, broad connected passage floors, low passage walls, chambers, stalactites, biome landmarks and visible gates from the same deterministic tunnel map used by 2D collision.
 - Region transitions still load separate bounded maps rather than stream one seamless world.
 - The expanded eight-step field guide teaches movement, vaulting, attack, guard, dash, special actions, resource gathering and one isolated fight. It is still not a quest journal or narrative campaign.
 - There are not yet NPC settlements, merchants, equipment, crafting, boss dungeons or a full quest system.
 - Runtime performance still needs extended playtesting on the target Android device. Automated tests do not prove long-session stability.
+
+
+## Underground biome environments
+
+Each zone is housed inside a distinct cavern:
+- Rootwild: the Verdant Deep, fungal-root groves and mossy stone.
+- Glassfen: the Drowned Prism, luminous wetlands, pools and crystal reeds.
+- Ironhollow: the Cinder Vault, basalt columns and ore growths.
+- Palegrave: the Ossuary Cathedral, pale crystal spires and fossil-like formations.
+
+The 3D cavern is rebuilt only on initialization or a zone transition. It uses bounded static geometry rather than per-frame terrain generation. 2D and 3D share the same tunnel map and gate positions.

@@ -13,6 +13,7 @@ function buildMap(zone, halfExtent) {
   const chambers = [hub];
   const resources = [];
   const palette = {
+    crownfall:{floor:"#38312a",wall:"#171719",edge:"#a88b67",glow:"#f1c879",accent:"#d7b77b"},
     rootwild:{floor:"#172d27",wall:"#091711",edge:"#527b57",glow:"#8bdc91",accent:"#b6d88b"},
     glassfen:{floor:"#102b30",wall:"#07191f",edge:"#347c80",glow:"#65e8d2",accent:"#a4fff0"},
     ironhollow:{floor:"#30251f",wall:"#171311",edge:"#936445",glow:"#ffc07a",accent:"#e9a16a"},
@@ -132,6 +133,7 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
 
 
 const CAVERN_PROFILES = Object.freeze({
+  crownfall: Object.freeze({name:"Crownfall Citadel",biome:"crownfall",floor:0x38312a,rock:0x211d1b,edge:0xa88b67,glow:0xf1c879,accent:0xd7b77b,water:0x3b3430,ambient:0xd5b58b,fog:0x211d1b,flora:"royal-basalt",ceiling:2500}),
   rootwild: Object.freeze({name:"The Verdant Deep",biome:"rootwild",floor:0x243a2a,rock:0x14231b,edge:0x527b57,glow:0x8bdc91,accent:0xb6d88b,water:0x245b55,ambient:0x83cda0,fog:0x10251c,flora:"fungal-roots",ceiling:2100}),
   glassfen: Object.freeze({name:"The Drowned Prism",biome:"glassfen",floor:0x18363a,rock:0x0c222b,edge:0x347c80,glow:0x65e8d2,accent:0xa4fff0,water:0x167f88,ambient:0x75d8cf,fog:0x102e35,flora:"crystal-wetland",ceiling:2250}),
   ironhollow: Object.freeze({name:"The Cinder Vault",biome:"ironhollow",floor:0x38291f,rock:0x1d1714,edge:0x936445,glow:0xffa65e,accent:0xe9a16a,water:0x9b4828,ambient:0xd69a68,fog:0x2a1b16,flora:"basalt-ore",ceiling:1950}),

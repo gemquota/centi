@@ -6555,7 +6555,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
         if (!nearestTarget) {
           for (const other of centipedes) {
-            if (other === c || other.dead || other.isBurrowed) continue;
+            if (other === c || other.dead || other.isBurrowed || !rpgCanEngage(c,other)) continue;
             const d = dist(c.x, c.y, other.x, other.y);
             if (d < minDist) {
               minDist = d;
@@ -7427,6 +7427,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     }
 
     function checkSlashContact(attacker, target) {
+      if (!rpgCanEngage(attacker,target)) return;
       if (attacker.z > 12 || target.z > 12) return; // avoid air-to-ground mismatch
       if (attacker.attackAnim.hitIds.has(target.id)) return; // 1 clean hit per swing
 
@@ -10880,6 +10881,16 @@ const RPG_SPECS = [
 const RPG_KEY="centi-rpg-profile-v1";
 let rpgState={xp:0,level:1,skillPoints:0,zone:"crownfall",spec:null,talents:{},zoneKills:0,discoveredZones:["crownfall"],collectedResources:[],tutorialDone:false,loadoutChosen:false,loadout:"",campaignVersion:1};
 try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1){rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["crownfall"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone,loadoutChosen:!!saved.data?.loadoutChosen,loadout:saved.data?.loadout||""};if(saved.data?.campaignVersion!==1){rpgState.zone="crownfall";rpgState.tutorialDone=false;rpgState.loadoutChosen=false;rpgState.loadout="";rpgState.discoveredZones=[...new Set(["crownfall",...(rpgState.discoveredZones||[])])];rpgState.campaignVersion=1}}}catch(_){ }
+function rpgCanEngage(a,b){
+  if(!a||!b||a===b||a.dead||b.dead)return false;
+  const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);
+  if(zone?.id==="crownfall"){
+    if(!rpgState.tutorialDone && !(a.rpgFaction==="grasshopper-dominion"||b.rpgFaction==="grasshopper-dominion"))return false;
+    if(a.isPlayer&&b.rpgFaction!=="grasshopper-dominion"||b.isPlayer&&a.rpgFaction!=="grasshopper-dominion")return false;
+  }
+  if(a.rpgFaction&&b.rpgFaction&&a.rpgFaction===b.rpgFaction)return false;
+  return true;
+}
 let rpgLastKills=STATS.kills;
 
 let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialEnemy=null;
@@ -10986,7 +10997,7 @@ function rpgEnterZone(id,entrySide=null){
   const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,.60):{x:0,y:0};
   const start=id==="crownfall"?{x:-150,y:150}:entry;
   p.x=ARENA.cx+start.x;p.y=ARENA.cy+start.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;
-  p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;
+  p.rpgFaction="centipede-kingdom";p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;
   rpgState.zone=id;rpgState.zoneKills=0;
   const map=getRpgTunnelMap(zone,ARENA.squareHalf);
   const shouldSpawn=zone.id==="glassfen"||zone.id==="palegrave"||zone.id==="crownfall";

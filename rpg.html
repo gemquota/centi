@@ -10878,7 +10878,7 @@ const RPG_SPECS = [
  {id:"wraith",name:"Wraith",desc:"Mobile ambusher. +18% speed, -6% maximum vitality.",apply:p=>{p.traits.speed=(p.traits.speed||1)*1.18;p.maxHealth*=.94;p.currentHp=Math.min(p.currentHp,p.maxHealth)}}
 ];
 const RPG_KEY="centi-rpg-profile-v1";
-let rpgState={xp:0,level:1,skillPoints:0,zone:"crownfall",spec:null,talents:{},zoneKills:0,discoveredZones:["crownfall"],collectedResources:[],tutorialDone:false,loadoutChosen:false,loadout:""};
+let rpgState={xp:0,level:1,skillPoints:0,zone:"crownfall",spec:null,talents:{},zoneKills:0,discoveredZones:["crownfall"],collectedResources:[],tutorialDone:false,loadoutChosen:false,loadout:"",campaignVersion:1};
 try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1){rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["crownfall"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone,loadoutChosen:!!saved.data?.loadoutChosen,loadout:saved.data?.loadout||""};if(saved.data?.campaignVersion!==1){rpgState.zone="crownfall";rpgState.tutorialDone=false;rpgState.loadoutChosen=false;rpgState.loadout="";rpgState.discoveredZones=[...new Set(["crownfall",...(rpgState.discoveredZones||[])])];rpgState.campaignVersion=1}}}catch(_){ }
 let rpgLastKills=STATS.kills;
 

@@ -1725,9 +1725,26 @@
 #rpg-hud .rpg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;letter-spacing:.08em}#rpg-hud .rpg-zone{color:#83ead2;font-size:10px}#rpg-hud .rpg-xp{height:7px;background:#263b43;border-radius:9px;overflow:hidden;margin:7px 0 5px}#rpg-hud .rpg-xp>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#39c6b2,#b8ff9a);transition:width .2s}#rpg-hud .rpg-meta{display:flex;justify-content:space-between;color:#a8c5c2;font-size:10px}#rpg-hud .rpg-actions{display:flex;gap:6px;margin-top:8px}#rpg-hud button,.rpg-panel button{border:1px solid #416b70;background:#10252c;color:#e8fffa;border-radius:8px;padding:7px 10px;font-weight:800;font-size:10px}#rpg-hud button:active,.rpg-panel button:active{transform:scale(.97)}
 .rpg-panel{position:fixed;z-index:100;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(540px,calc(100vw - 24px));max-height:min(76vh,700px);overflow:auto;padding:16px;border:1px solid #477c7d;border-radius:16px;background:rgba(5,14,20,.97);box-shadow:0 20px 80px #000c;color:#e8f5f3;font:12px system-ui;display:none}.rpg-panel.open{display:block}.rpg-panel h2{margin:0 0 8px;font-size:18px}.rpg-panel p{color:#a9c4c1;line-height:1.45}.rpg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rpg-card{padding:10px;border:1px solid #294b50;border-radius:10px;background:#0d2028}.rpg-card strong{display:block;margin-bottom:4px}.rpg-card small{display:block;color:#9dbab6;line-height:1.4;margin-bottom:8px}.rpg-panel .rpg-close{float:right}.rpg-panel button:disabled{opacity:.38}.rpg-toast{position:fixed;z-index:120;top:76px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:30px;background:#143c36;border:1px solid #56d7b5;color:#dffff5;font:800 12px system-ui;opacity:0;pointer-events:none;transition:opacity .2s}.rpg-toast.show{opacity:1}
 @media(max-width:768px){#rpg-hud{top:8px;left:8px;width:min(230px,calc(100vw - 16px));padding:8px 9px}#rpg-hud .rpg-actions button{padding:6px 8px}.rpg-panel{max-height:78vh;padding:12px}#act-vault{right:12px!important;bottom:108px!important;width:66px;height:66px}}
+/* Mobile-safe RPG panels and movable, hideable game controls. */
+#rpg-tutorial{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));transform:none;width:auto;max-width:390px;max-height:38dvh;overflow:auto;box-sizing:border-box}
+.rpg-panel{box-sizing:border-box;left:12px;right:12px;top:50%;width:auto;max-width:540px;margin:auto;transform:translateY(-50%);max-height:min(76dvh,700px)}
+.rpg-layout-handle{position:absolute;left:8px;top:7px;z-index:4;display:flex;gap:5px;align-items:center;touch-action:none;user-select:none}
+.rpg-layout-handle button,.rpg-layout-handle .rpg-layout-hide{padding:4px 7px!important;min-width:28px;min-height:26px;font-size:11px!important;line-height:1;display:inline-block;border:1px solid #416b70;border-radius:7px;background:#10252c;color:#e8fffa;font-weight:800;cursor:pointer}
+.rpg-layout-grip{font:900 10px ui-monospace,monospace;color:#a7d6c8;letter-spacing:.08em;padding:5px 7px;border:1px solid #345b58;border-radius:7px;background:#0b1a20;cursor:move}
+.rpg-layout-managed{position:fixed!important;box-sizing:border-box}
+#rpg-layout-dock{position:fixed;z-index:250;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:5px;max-width:min(230px,calc(100vw - 20px));justify-content:flex-end;pointer-events:none}
+#rpg-layout-dock button{pointer-events:auto;border:1px solid #477c7d;border-radius:9px;background:#081a20;color:#d9fff2;padding:7px 9px;font:800 10px system-ui}
+.rpg-layout-hidden{display:none!important}
+#touch-joystick-zone,.act-btn{touch-action:none}
+@media(max-width:768px){#rpg-tutorial{max-width:none;max-height:32dvh;padding:10px 12px}#rpg-tutorial h3{font-size:15px}#rpg-tutorial p{font-size:12px}.rpg-panel{left:10px;right:10px;max-height:72dvh;padding:12px}.rpg-layout-grip{font-size:9px}}
+
 
 
 #rpg-tutorial{position:fixed;z-index:130;top:104px;left:50%;transform:translateX(-50%);width:min(390px,calc(100vw - 28px));padding:14px 16px;border:1px solid rgba(139,220,145,.5);border-radius:16px;background:rgba(7,20,17,.94);box-shadow:0 12px 40px #0009;backdrop-filter:blur(12px);color:#e8ffe9;display:none;pointer-events:auto}#rpg-tutorial.show{display:block}#rpg-tutorial .eyebrow{font:800 10px ui-monospace,monospace;letter-spacing:.16em;color:#8bdc91}#rpg-tutorial h3{font:800 17px system-ui;margin:5px 0}#rpg-tutorial p{font:13px/1.45 system-ui;color:#b7d4bf;margin:0 0 10px}#rpg-tutorial .row{display:flex;gap:8px;align-items:center}#rpg-tutorial button{border:1px solid #5b9b6c;border-radius:10px;background:#214c32;color:#effff0;font:800 12px system-ui;padding:9px 12px}#rpg-tutorial button:disabled{opacity:.38}#rpg-tutorial .skip{background:transparent;border-color:#385344;color:#9db9a4}
+
+/* Final cascade override: tutorial dialogue must never extend past the viewport. */
+#rpg-tutorial{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:auto;transform:none;width:auto;max-width:390px;max-height:38dvh;overflow:auto;box-sizing:border-box}
+@media(max-width:768px){#rpg-tutorial{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));max-width:none;max-height:32dvh;padding:10px 12px}}
 </style>
 </head>
 <body>
@@ -9461,11 +9478,19 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       addBlock(82,7,12,233,43,122,trim,.25);
       // The quartermaster's aide and emergency kit, visible beside the player start.
       const aideMat=new THREE.MeshStandardMaterial({color:0x6c9a73,roughness:.65});
-      const aide=new THREE.Group();
-      const aideBody=new THREE.Mesh(new THREE.SphereGeometry(19,9,7),aideMat);aideBody.scale.set(1.3,.7,.85);aide.add(aideBody);
-      const aideHead=new THREE.Mesh(new THREE.SphereGeometry(12,8,7),trim);aideHead.position.set(22,5,0);aide.add(aideHead);
-      for(let i=0;i<4;i++){const leg=new THREE.Mesh(new THREE.CylinderGeometry(2,3,32,5),aideMat);leg.position.set(-8+i*7,-14,(i%2?1:-1)*17);leg.rotation.x=(i%2?-.65:.65);aide.add(leg);}
-      aide.position.set(-265,24,48);threeArenaGroup.add(aide);
+       const aide=new THREE.Group();
+       // A true royal centipede aide: articulated trunk, paired legs and antennae.
+       for(let i=0;i<9;i++){
+         const segment=new THREE.Mesh(new THREE.SphereGeometry(i===0?12:10,8,6),aideMat);
+         segment.scale.set(1.35,.72,.92);segment.position.set(-i*18,16+Math.sin(i*.48)*3,0);aide.add(segment);
+         if(i>0)for(const side of [-1,1]){
+           const leg=new THREE.Mesh(new THREE.CylinderGeometry(1.8,2.4,24,5),aideMat);
+           leg.position.set(-i*18-3,4,side*13);leg.rotation.z=side*.48;leg.rotation.x=side*.25;aide.add(leg);
+         }
+       }
+       const aideHead=new THREE.Mesh(new THREE.SphereGeometry(13,9,7),trim);aideHead.position.set(20,18,0);aide.add(aideHead);
+       for(const side of [-1,1]){const antenna=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.8,22,5),trim);antenna.position.set(28,29,side*7);antenna.rotation.z=-.55;antenna.rotation.x=side*.3;aide.add(antenna);}
+       aide.position.set(-265,24,48);threeArenaGroup.add(aide);
       // Breach glow marks the invasion direction without expensive particles.
       const breachLight=new THREE.PointLight(0xff7a3d,1.4,620);breachLight.position.set(0,110,-355);threeArenaGroup.add(breachLight);
       for(const x of [-75,75]){const flame=new THREE.Mesh(new THREE.ConeGeometry(18,72,6),new THREE.MeshBasicMaterial({color:0xff7438}));flame.position.set(x,36,-338);threeArenaGroup.add(flame);}
@@ -10949,6 +10974,34 @@ document.getElementById("act-guard").addEventListener("pointerdown",()=>{rpgTuto
 document.getElementById("act-dash").addEventListener("pointerdown",()=>{rpgTutorialDashed=true},{capture:true});
 document.getElementById("act-special").addEventListener("pointerdown",()=>{rpgTutorialSpecialed=true},{capture:true});
 
+
+// Persistent touch layout: panels, system controls and action buttons can be moved or hidden.
+(function initRpgLayout(){
+ const KEY="centi-rpg-layout-v1";let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(_){}
+ const targets=[["Status / system panel","#rpg-hud"],["World Map","#rpg-world-panel"],["Skills / Upgrades","#rpg-skills-panel"],["Evolution","#rpg-char-panel"],["Tutorial dialogue","#rpg-tutorial"],["Movement joystick","#touch-joystick-zone"],["Attack","#act-primary"],["Jump","#act-vault"],["Special","#act-special"],["Guard","#act-guard"],["Dash","#act-dash"]];
+ const dock=document.createElement("div");dock.id="rpg-layout-dock";document.body.appendChild(dock);
+ const toggle=document.createElement("button");toggle.type="button";toggle.textContent="⚙ HUD";toggle.title="Show hidden panels and controls";dock.appendChild(toggle);
+ const entries=[],persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(_){}};
+ function renderDock(){
+  dock.querySelectorAll(".restore-item").forEach(x=>x.remove());
+  for(const item of entries)if(saved[item.key]?.hidden){const b=document.createElement("button");b.className="restore-item";b.type="button";b.textContent="Show "+item.label;b.style.display=dock.classList.contains("expanded")?"block":"none";b.addEventListener("click",()=>{saved[item.key]={...(saved[item.key]||{}),hidden:false};item.el.classList.remove("rpg-layout-hidden");persist();renderDock()});dock.appendChild(b)}
+ }
+ for(const [label,selector] of targets){
+  const el=document.querySelector(selector);if(!el)continue;const key=selector;el.classList.add("rpg-layout-managed");
+  const handle=document.createElement("span");handle.className="rpg-layout-handle";
+  const grip=document.createElement("span");grip.className="rpg-layout-grip";grip.textContent="⠿ "+label;
+  const hide=document.createElement("span");hide.className="rpg-layout-hide";hide.textContent="Hide";hide.setAttribute("role","button");hide.tabIndex=0;const hideItem=e=>{e.stopPropagation();saved[key]={...(saved[key]||{}),hidden:true};el.classList.add("rpg-layout-hidden");persist();renderDock()};hide.addEventListener("pointerdown",e=>e.stopPropagation());hide.addEventListener("click",hideItem);hide.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hideItem(e)}});
+  handle.append(grip,hide);el.appendChild(handle);entries.push({label,key,el});
+  const v=saved[key]||{};if(v.hidden)el.classList.add("rpg-layout-hidden");
+  if(Number.isFinite(v.x)&&Number.isFinite(v.y)){el.style.left=v.x+"px";el.style.top=v.y+"px";el.style.right="auto";el.style.bottom="auto";el.style.transform="none"}
+  let drag=null;
+  grip.addEventListener("pointerdown",e=>{e.stopPropagation();const r=el.getBoundingClientRect();drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};grip.setPointerCapture?.(e.pointerId);e.preventDefault()});
+  grip.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const x=Math.max(0,Math.min(innerWidth-el.offsetWidth,e.clientX-drag.dx)),y=Math.max(0,Math.min(innerHeight-el.offsetHeight,e.clientY-drag.dy));el.style.left=x+"px";el.style.top=y+"px";el.style.right="auto";el.style.bottom="auto";el.style.transform="none";saved[key]={...(saved[key]||{}),x,y};persist()});
+  const stop=e=>{if(drag&&drag.id===e.pointerId)drag=null};grip.addEventListener("pointerup",stop);grip.addEventListener("pointercancel",stop);
+ }
+ toggle.addEventListener("click",()=>{dock.classList.toggle("expanded");renderDock()});renderDock();
+})();
+
 function rpgSave(){try{localStorage.setItem(RPG_KEY,JSON.stringify({version:1,data:rpgState}))}catch(_){}}
 function rpgNeed(level){return Math.round(100*Math.pow(level,1.32))}
 function rpgToast(message){const el=document.getElementById("rpg-toast");if(!el)return;el.textContent=message;el.classList.add("show");clearTimeout(rpgToast.timer);rpgToast.timer=setTimeout(()=>el.classList.remove("show"),1900)}
@@ -10995,15 +11048,15 @@ function rpgEnterZone(id,entrySide=null){
   p.rpgFaction="centipede-kingdom";p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;
   rpgState.zone=id;rpgState.zoneKills=0;
   const map=getRpgTunnelMap(zone,ARENA.squareHalf);
-  const shouldSpawn=zone.id==="glassfen"||zone.id==="palegrave"||zone.id==="crownfall";
+  const shouldSpawn=zone.id==="glassfen"||zone.id==="palegrave";
   if(shouldSpawn){
     const route=map.paths.find(path=>path.gate)||map.paths[0];
     const spawn=route.points[Math.min(1,route.points.length-1)];
-    const invading=zone.id==="crownfall";
+    const invading=false;
     const foe=new Centipede(nextId++,invading?"Grasshopper Vanguard":zone.foes[0],ARENA.cx+spawn.x,ARENA.cy+spawn.y,invading?10:10,
       invading?{hue:42,size:1.08,attack:.92,defense:.88,speed:1.05,carnivory:.18,aggression:1.0}:{hue:zone.hue,size:.92,attack:.82,defense:1.0,speed:.82,carnivory:.65});
     foe.rpgFaction=invading?"grasshopper-dominion":"wild";foe.rpgRole=invading?"invasion-vanguard":"territorial-creature";foe.rpgPassive=true;foe.rpgAggroRadius=invading?520:340;centipedes.push(foe);
-    if(invading&&!rpgState.tutorialDone)rpgTutorialEnemy=foe;
+    
   }
   if(!rpgState.discoveredZones.includes(id))rpgState.discoveredZones.push(id);
   rpgSave();rpgRefresh();rpgRenderZones();
@@ -11035,11 +11088,17 @@ function rpgDrawCrownfallSetpiece(){
  for(let i=0;i<8;i++){c.fillStyle=i%2?"#755638":"#9b7544";c.beginPath();c.ellipse(-65+i*22,Math.sin(i*.8)*13,14,10,.2,0,Math.PI*2);c.fill()}
  c.fillStyle="#d7b77b";c.beginPath();c.arc(103,-5,20,0,Math.PI*2);c.fill();c.fillStyle="#34251e";c.fillRect(68,-31,90,15);c.restore();
  c.fillStyle="#f1d7a7";c.font="bold 13px system-ui";c.textAlign="center";c.fillText("COMMANDER · FALLEN",120,165);
- // Quartermaster's aide: small, upright arthropod silhouette beside the emergency kit.
- c.save();c.translate(-265,48);c.fillStyle="#6c9a73";c.strokeStyle="#c2dfad";c.lineWidth=5;c.beginPath();c.ellipse(0,0,25,19,-.2,0,Math.PI*2);c.fill();c.stroke();
- for(let i=0;i<4;i++){c.beginPath();c.moveTo(-12+i*8,12);c.lineTo(-23+i*12,34);c.stroke()}
- c.fillStyle="#d8f0bd";c.beginPath();c.arc(18,-8,12,0,Math.PI*2);c.fill();c.restore();
- c.fillStyle="#d8f0bd";c.font="bold 12px system-ui";c.textAlign="center";c.fillText("QUARTERMASTER'S AIDE", -265,96);
+ // Quartermaster's aide: unmistakably a centipede, with a long segmented body.
+  c.save();c.translate(-265,48);c.strokeStyle="#c2dfad";c.lineWidth=4;c.lineCap="round";
+  for(let i=0;i<9;i++){
+   const x=28-i*13,y=Math.sin(i*.48)*3;
+   c.fillStyle=i%2?"#587f62":"#79a982";c.beginPath();c.ellipse(x,y,10,8,.08,0,Math.PI*2);c.fill();c.stroke();
+   if(i<8)for(const side of [-1,1]){c.beginPath();c.moveTo(x-2,y+5);c.lineTo(x-7,y+17);c.lineTo(x-12,y+21);c.stroke()}
+  }
+  c.fillStyle="#d8f0bd";c.beginPath();c.arc(39,-3,10,0,Math.PI*2);c.fill();
+  for(const side of [-1,1]){c.beginPath();c.moveTo(43,-10);c.quadraticCurveTo(52,-24,58,-20+side*3);c.stroke()}
+  c.restore();
+  c.fillStyle="#d8f0bd";c.font="bold 12px system-ui";c.textAlign="center";c.fillText("QUARTERMASTER'S AIDE", -265,96);
  c.restore();
 }
 function rpgDrawBiome(){

@@ -13,3 +13,14 @@ test("RPG module script parses as JavaScript",()=>{
  const source=html.slice(bodyStart,end).split("\n").filter(line=>!line.trim().startsWith("import ")).join("\n");
  assert.doesNotThrow(()=>new Function(source));
 });
+
+test("Centi Wilds layout and Crownfall opening contracts stay intact",()=>{
+ const html=readFileSync(new URL("../rpg.html",import.meta.url),"utf8");
+ assert.match(html,/initRpgLayout\(\)/,"movable and hideable HUD manager exists");
+ assert.match(html,/\["Skills \/ Upgrades","#rpg-skills-panel"\]/,"skills and upgrades are in the layout manager");
+ assert.match(html,/\["Movement joystick","#touch-joystick-zone"\]/,"system movement controls are movable and hideable");
+ assert.match(html,/#rpg-tutorial\{[^}]*right:max\(12px,env\(safe-area-inset-right\)\)/,"tutorial dialogue is constrained by the right viewport edge");
+ assert.match(html,/const shouldSpawn=zone\.id==="glassfen"\|\|zone\.id==="palegrave";/,"Crownfall does not spawn an enemy on zone entry");
+ assert.match(html,/A true royal centipede aide/,"3D quartermaster aide is a segmented centipede");
+ assert.match(html,/unmistakably a centipede/,"2D quartermaster aide is a segmented centipede");
+});

@@ -1,8 +1,8 @@
-# Centi RPG prototype
+# Centi RPG · Crownfall campaign
 
 Entry point: [rpg.html](../rpg.html)
 
-The RPG is an exploration-first conversion of the original centipede fighting engine. The original arena demos remain separate and unchanged.
+The RPG is a centipede-kingdom campaign built on the original articulated fighting engine. There are no humans in the setting. The centipede kingdom is under invasion by the militarised Grasshopper Dominion; the opening is the fall of Crownfall Citadel, not a quiet tutorial cave. The original arena demos remain separate and unchanged.
 
 ## Current systems
 
@@ -13,8 +13,8 @@ The RPG is an exploration-first conversion of the original centipede fighting en
 - Deterministic connected tunnel networks with wider, varied corridor profiles, bent routes, side alcoves, decorated walls and bioluminescent growths.
 - Head collision against tunnel walls; the articulated body follows naturally.
 - Persistent tunnel caches with XP and restorative effects.
-- A first-launch field guide teaches movement, vaulting, attack, resource gathering and one deliberately isolated introductory fight.
-- Combat is intentionally sparse. Rootwild and Ironhollow are safe exploration regions; Glassfen and Palegrave each contain at most one territorial creature.
+- The first-launch prologue begins during the Grasshopper Dominion's breach of Crownfall Citadel. The player is a centipede royal defender, receives a royal shortblade and buckler from the quartermaster's aide, sees the fallen commander and learns movement, vaulting, sword attacks, guarding, dash and special techniques during the retreat.
+- Combat density is intentionally low outside the invasion. Crownfall has a single vanguard encounter; frontier regions use territorial creatures rather than constant enemy swarms.
 - Creatures remain passive outside their detection radius and engage only when the player approaches.
 
 ## Adding a region
@@ -26,11 +26,11 @@ Register a zone in `zones/registry.js`. Its exits define which tunnel routes are
 - 3D mode builds a biome-specific underground cavern shell, broad connected passage floors, low passage walls, chambers, stalactites, biome landmarks and visible gates from the same deterministic tunnel map used by 2D collision.
 - Region transitions still load separate bounded maps rather than stream one seamless world.
 - The expanded eight-step field guide teaches movement, vaulting, attack, guard, dash, special actions, resource gathering and one isolated fight. It is still not a quest journal or narrative campaign.
-- There are not yet NPC settlements, merchants, equipment, crafting, boss dungeons or a full quest system.
+- The opening now establishes the royal court, quartermaster's aide, fallen commander and Grasshopper invasion. Full settlements, dialogue-driven NPC schedules, equipment progression, crafting, boss dungeons and a complete quest journal remain future campaign work.
 - Runtime performance still needs extended playtesting on the target Android device. Automated tests do not prove long-session stability.
 
 
-## Underground biome environments
+## Campaign opening: Crownfall\n\nCrownfall is the centipede kingdom's royal citadel. Grasshopper siege troops have breached its outer wall. The opening courtyard contains damaged palace masonry, a collapsed lintel over the fallen centipede commander, and the quartermaster's aide distributing the last usable royal kit. The player begins as a centipede defender and is directed into a controlled retreat toward the Rootwild resistance frontier. The Grasshopper Dominion is an invading military civilisation, not a random wildlife species.\n\nThe current prologue is a playable vertical slice, not a claim that the entire kingdom war campaign is complete. The 2D courtyard setpiece is present; the 3D mode still uses the existing cavern renderer and needs a dedicated palace architecture pass.\n\n## Underground biome environments
 
 Each zone is housed inside a distinct cavern:
 - Rootwild: the Verdant Deep, fungal-root groves and mossy stone.

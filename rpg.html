@@ -6026,6 +6026,7 @@ import { findRpgTunnelRoute } from './rpg/world/navigation.js';
       player.mutualRoll = null;
       player.combo = { step: 0, count: 0, timer: 0, maxTimer: 160, lastMove: "", windowTag: null, windowTimer: 0 };
       player.dead = false;
+      player.moveWaypoint = null; player.moveRoute = []; player.lockedTarget = null; player.isAutoNavigating = false;
       player.x = ARENA.cx - 180;
       player.y = ARENA.cy;
       player.z = 0;
@@ -11076,6 +11077,7 @@ function rpgRenderSpecs(){const host=document.getElementById("rpg-spec-list");ho
 let rpgTransitionUntil=0,rpgGateNoticeAt=0;
 function rpgGatePosition(side){const d=ARENA.squareHalf*.82;return{x:ARENA.cx+(side==="east"?d:side==="west"?-d:0),y:ARENA.cy+(side==="south"?d:side==="north"?-d:0)}}
 function rpgEnterZone(id,entrySide=null){
+  rpgAssistantApproach=false;rpgAssistantDialogueOpen=false;if(rpgAssistantUi)rpgAssistantUi.dialogue.style.display="none";
   const zone=RPG_ZONES.find(z=>z.id===id);if(!zone||rpgState.level<zone.unlock)return;
   const p=centipedes.find(c=>c.isPlayer);if(!p){rpgToast("Player organism unavailable");return}
   for(const c of centipedes){if(c!==p){c.dead=true;c.releaseBackMount?.(false)}}

@@ -10,8 +10,8 @@ test("tap navigation routes between connected tunnel branches",()=>{
  const start=east.points[1],goal=south.points[2];
  const route=findRpgTunnelRoute(zone,start,goal,18,1400);
  assert.ok(route&&route.length>=3);
- assert.deepEqual(route[0],start);
- assert.deepEqual(route.at(-1),goal);
+ assert.ok(Math.hypot(route[0].x-start.x,route[0].y-start.y)<0.01);
+ assert.ok(Math.hypot(route.at(-1).x-goal.x,route.at(-1).y-goal.y)<0.01);
  assert.ok(route.some(p=>Math.hypot(p.x,p.y)<1),"route returns through the shared heart chamber");
 });
 

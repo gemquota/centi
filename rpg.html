@@ -2125,7 +2125,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RPG_ZONES } from './rpg/zones/registry.js';
 import { oppositeZoneSide, zoneEntryPoint } from './rpg/world/traversal.js';
-import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPosition } from './rpg/world/tunnels.js';
+import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPosition, getRpgCavernProfile } from './rpg/world/tunnels.js';
 
 (function() {
   // --- ORGANIC FOLEY AUDIO SYNTHESIZER ---
@@ -9060,15 +9060,12 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
   function resetThreeCamera(player) {
     if (!threeCamera || !threeControls) return;
-    const nearestThreat = player ? centipedes.filter(c => c !== player && !c.dead && !c.isBurrowed)
-      .sort((a, b) => dist(player.x, player.y, a.x, a.y) - dist(player.x, player.y, b.x, b.y))[0] : null;
-    const tx = player ? ((player.x + (nearestThreat?.x ?? player.x)) * 0.5 - ARENA.cx) : 0;
-    const ty = player ? Math.max(0, player.z) * 0.4 : 0;
-    const tz = player ? ((player.y + (nearestThreat?.y ?? player.y)) * 0.5 - ARENA.cy) : 0;
+    const tx = player ? player.x - ARENA.cx : 0;
+    const ty = player ? Math.max(0, player.z) * 0.28 : 0;
+    const tz = player ? player.y - ARENA.cy : 0;
     const heading = player ? player.heading : 0;
-    const combatSpan = player && nearestThreat ? dist(player.x, player.y, nearestThreat.x, nearestThreat.y) : 0;
-    const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.18 : 1;
-    const cameraDistance = clamp((410 + combatSpan * 0.62) * portraitFactor, 410, 900);
+    const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.2 : 1;
+    const cameraDistance = 540 * portraitFactor;
 
     threeControls.target.set(tx, ty, tz);
     _prevCamTarget3D.copy(threeControls.target);
@@ -9180,8 +9177,124 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     threeSceneReady = true;
   }
 
+  function rebuildRpgCavern() {
+    if (!threeArenaGroup || !document.getElementById("rpg-tutorial")) return;
+    const zone = RPG_ZONES.find(z => z.id === rpgState.zone) || RPG_ZONES[0];
+    const map = getRpgTunnelMap(zone, ARENA.squareHalf);
+    const profile = getRpgCavernProfile(zone);
+    const group = new THREE.Group();
+    group.name = "rpg-cavern:" + zone.id;
+
+    const floorMat = new THREE.MeshStandardMaterial({color:profile.floor,roughness:.96,metalness:.02});
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(ARENA.squareHalf*2+500,ARENA.squareHalf*2+500),floorMat);
+    floor.rotation.x=-Math.PI/2;floor.position.y=-8;floor.receiveShadow=true;group.add(floor);
+
+    // Inward-facing shell encloses the whole region in one immense underground space.
+    const shellMat = new THREE.MeshStandardMaterial({color:profile.rock,roughness:1,metalness:.02,side:THREE.BackSide});
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(1,32,22),shellMat);
+    shell.scale.set(profile.ceiling,profile.ceiling*.48,profile.ceiling);
+    shell.position.y=profile.ceiling*.16;shell.frustumCulled=false;group.add(shell);
+
+    const rimMat = new THREE.MeshStandardMaterial({color:profile.edge,roughness:.92});
+    const floorEdge = new THREE.Mesh(new THREE.RingGeometry(ARENA.squareHalf*.96,ARENA.squareHalf*1.16,64),rimMat);
+    floorEdge.rotation.x=-Math.PI/2;floorEdge.position.y=-4;group.add(floorEdge);
+
+    // 3D passage floors and shoulders use the exact 2D tunnel control points.
+    const corridorColor = new THREE.Color(profile.floor).lerp(new THREE.Color(profile.edge),.24);
+    const corridorMat = new THREE.MeshStandardMaterial({color:corridorColor,roughness:.9});
+    const wallMat = new THREE.MeshStandardMaterial({color:profile.edge,roughness:1});
+    for (const path of map.paths) {
+      const curve = new THREE.CatmullRomCurve3(path.points.map(v=>new THREE.Vector3(v.x,0,v.y)));
+      const divisions = Math.max(5,Math.min(13,Math.ceil(curve.getLength()/190)));
+      const pts = curve.getSpacedPoints(divisions);
+      for (let i=1;i<pts.length;i++) {
+        const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+        if(len<1)continue;
+        const angle=-Math.atan2(dz,dx),midX=(a.x+b.x)*.5,midZ=(a.z+b.z)*.5,width=path.width;
+        const nx=-dz/len,nz=dx/len;
+        const slab=new THREE.Mesh(new THREE.BoxGeometry(len+12,12,width),corridorMat);
+        slab.position.set(midX,-1,midZ);slab.rotation.y=angle;group.add(slab);
+        for(const side of [-1,1]) {
+          const shoulder=new THREE.Mesh(new THREE.BoxGeometry(len+12,58,30),wallMat);
+          shoulder.position.set(midX+nx*side*(width*.5+8),26,midZ+nz*side*(width*.5+8));
+          shoulder.rotation.y=angle;shoulder.castShadow=true;group.add(shoulder);
+        }
+      }
+    }
+
+    for(const chamber of map.chambers) {
+      const disk=new THREE.Mesh(new THREE.CircleGeometry(chamber.radius,32),corridorMat);
+      disk.rotation.x=-Math.PI/2;disk.position.set(chamber.x,-.2,chamber.y);group.add(disk);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(chamber.radius*.92,8,5,36),rimMat);
+      ring.rotation.x=Math.PI/2;ring.position.set(chamber.x,3,chamber.y);group.add(ring);
+    }
+
+    // Stalactites frame the cavern perimeter. Geometry remains static between zones.
+    const stalGeo=new THREE.ConeGeometry(1,1,6),stalMat=new THREE.MeshStandardMaterial({color:profile.edge,roughness:1});
+    for(let i=0;i<18;i++) {
+      const angle=i/18*Math.PI*2,radius=ARENA.squareHalf*(1.18+(i%3)*.08),height=150+(i%4)*48;
+      const spike=new THREE.Mesh(stalGeo,stalMat);
+      spike.scale.set(44+(i%3)*12,height,44+(i%4)*9);
+      spike.position.set(Math.cos(angle)*radius,profile.ceiling*.38-height*.5,Math.sin(angle)*radius);
+      spike.rotation.z=Math.PI;spike.castShadow=true;group.add(spike);
+    }
+
+    // Distinct biome landmarks: fungal roots, flooded crystal beds, basalt ore,
+    // or fossil-like pale spires. A seeded layout keeps landmarks stable on reload.
+    const crystalGeo=new THREE.ConeGeometry(1,1,6);
+    const crystalMat=new THREE.MeshStandardMaterial({color:profile.glow,emissive:profile.glow,emissiveIntensity:.16,roughness:.38,metalness:.12});
+    const accentMat=new THREE.MeshStandardMaterial({color:profile.accent,emissive:profile.glow,emissiveIntensity:.1,roughness:.55});
+    const waterMat=new THREE.MeshStandardMaterial({color:profile.water,roughness:.2,metalness:.24,transparent:true,opacity:.82});
+    const cacheMat=new THREE.MeshStandardMaterial({color:profile.glow,emissive:profile.glow,emissiveIntensity:.85,roughness:.28});
+    for(const poi of map.resources) {
+      if(rpgState.collectedResources.includes(poi.id))continue;
+      const cache=new THREE.Mesh(new THREE.OctahedronGeometry(poi.radius*.82,0),cacheMat);
+      cache.position.set(poi.x,poi.radius*.95,poi.y);cache.rotation.y=.35;group.add(cache);
+      const halo=new THREE.Mesh(new THREE.TorusGeometry(poi.radius*1.25,3,5,20),accentMat);
+      halo.position.set(poi.x,poi.radius*.65,poi.y);halo.rotation.x=Math.PI/2;group.add(halo);
+    }
+    const biomeLight=new THREE.PointLight(profile.glow,1.25,1350,2);
+    biomeLight.position.set(map.hub.x,220,map.hub.y);group.add(biomeLight);
+    threeScene.background = new THREE.Color(profile.fog);
+    threeScene.fog = new THREE.FogExp2(profile.fog,0.00013);
+    let seed=zone.id.split("").reduce((n,c)=>((n*33+c.charCodeAt(0))>>>0),17);
+    const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    for(let i=0;i<12;i++) {
+      const angle=rand()*Math.PI*2,radius=ARENA.squareHalf*(.22+rand()*.68),x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+      if(profile.flora==="fungal-roots") {
+        const trunk=new THREE.Mesh(new THREE.CylinderGeometry(12,24,120+rand()*150,7),wallMat);
+        trunk.position.set(x,55,z);trunk.rotation.z=(rand()-.5)*.5;group.add(trunk);
+        const cap=new THREE.Mesh(new THREE.SphereGeometry(48+rand()*22,8,6),accentMat);
+        cap.scale.y=.34;cap.position.set(x,125+rand()*80,z);group.add(cap);
+      } else if(profile.flora==="crystal-wetland") {
+        const pool=new THREE.Mesh(new THREE.CircleGeometry(90+rand()*100,20),waterMat);
+        pool.rotation.x=-Math.PI/2;pool.position.set(x,-2,z);group.add(pool);
+        const reed=new THREE.Mesh(crystalGeo,crystalMat);reed.scale.set(24,130+rand()*180,24);reed.position.set(x+36,65,z-28);group.add(reed);
+      } else if(profile.flora==="basalt-ore") {
+        const basalt=new THREE.Mesh(new THREE.CylinderGeometry(38,54,180+rand()*130,6),wallMat);
+        basalt.position.set(x,80,z);group.add(basalt);
+        const ore=new THREE.Mesh(crystalGeo,crystalMat);ore.scale.set(36,100+rand()*110,36);ore.position.set(x+48,45,z+26);group.add(ore);
+      } else {
+        const spire=new THREE.Mesh(crystalGeo,crystalMat);spire.scale.set(34,180+rand()*180,34);spire.position.set(x,90,z);group.add(spire);
+        const fossil=new THREE.Mesh(new THREE.TorusGeometry(70,8,5,20),accentMat);
+        fossil.position.set(x+80,25,z+45);fossil.rotation.x=Math.PI/2;group.add(fossil);
+      }
+    }
+
+    for(const exit of zone.exits) {
+      const side={east:[1,0],west:[-1,0],north:[0,-1],south:[0,1]}[exit.side]||[1,0];
+      const x=side[0]*ARENA.squareHalf*.9,z=side[1]*ARENA.squareHalf*.9;
+      const gate=new THREE.Mesh(new THREE.TorusGeometry(54,8,7,28),new THREE.MeshStandardMaterial({color:0x5ff4d0,emissive:0x1a8f78,emissiveIntensity:.55}));
+      gate.position.set(x,78,z);gate.rotation.x=Math.PI/2;group.add(gate);
+      const beam=new THREE.Mesh(new THREE.CylinderGeometry(5,5,180,8),new THREE.MeshBasicMaterial({color:0x38f2c7,transparent:true,opacity:.3}));
+      beam.position.set(x,85,z);group.add(beam);
+    }
+    threeArenaGroup.add(group);
+  }
+
   function rebuild3DArena() {
     if (!threeArenaGroup) return;
+    const isRpgWorld = !!document.getElementById("rpg-tutorial");
     while (threeArenaGroup.children.length > 0) {
       const obj = threeArenaGroup.children[0];
       threeArenaGroup.remove(obj);
@@ -9196,13 +9309,14 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
     if (CONFIG.arenaType === "square" || CONFIG.arenaType === "deadsquare") {
       const sq = ARENA.squareHalf;
-      // Floor
-      const floorGeo = new THREE.PlaneGeometry(sq * 2, sq * 2);
-      const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-      floorMesh.rotation.x = -Math.PI / 2;
-      floorMesh.receiveShadow = true;
-      threeArenaGroup.add(floorMesh);
-
+      // The RPG cavern owns its floor; the inherited arena plane would cover
+      // the raised 3D passage floors and make the burrow geometry disappear.
+      if (!isRpgWorld) {
+        const floorGeo = new THREE.PlaneGeometry(sq * 2, sq * 2);
+        const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.receiveShadow = true;
+        threeArenaGroup.add(floorMesh);
       // Tactical Grid overlay across 4x arena
       const gridDivs = Math.max(16, Math.round((sq * 2) / 140));
       const grid = new THREE.GridHelper(sq * 2, gridDivs, 0x2b6075, 0x183444);
@@ -9277,6 +9391,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
           threeArenaGroup.add(zMesh, zEdge);
         }
       }
+      }
     } else {
       // Circular Colosseum Floor & Rim
       const floorGeo = new THREE.CircleGeometry(ARENA.radius, 72);
@@ -9311,8 +9426,10 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       threeArenaGroup.add(wallMesh);
     }
 
+    if (isRpgWorld) rebuildRpgCavern();
+
     // 3D Pillars
-    for (const p of ARENA.pillars) {
+    for (const p of (isRpgWorld ? [] : ARENA.pillars)) {
       const pilGeo = new THREE.CylinderGeometry(p.r, p.r * 1.06, 120, 24);
       const pilMat = new THREE.MeshStandardMaterial({ color: 0x1f3c50, roughness: 0.35, metalness: 0.6 });
       const pilMesh = new THREE.Mesh(pilGeo, pilMat);
@@ -9999,32 +10116,24 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
     sync3DEntities();
 
-    // Smooth Target-Delta Follow Camera: smoothly tracks player while 100% preserving OrbitControls zoom & orbit!
+    // Follow the player, not the nearest creature. Enemy-midpoint framing made the
+    // camera drift sideways whenever a passive creature wandered or combat started.
+    // Translate camera and OrbitControls target by the same delta so manual orbit and
+    // pinch zoom remain intact while the player stays anchored in frame.
     const player = centipedes.find(c => c.isPlayer && !c.dead) || centipedes[0];
     if (player && threeControls) {
-      const nearestThreat = centipedes.filter(c => c !== player && !c.dead && !c.isBurrowed)
-        .sort((a, b) => dist(player.x, player.y, a.x, a.y) - dist(player.x, player.y, b.x, b.y))[0];
-      const focusX = nearestThreat ? (player.x + nearestThreat.x) * 0.5 : player.x;
-      const focusY = nearestThreat ? (player.y + nearestThreat.y) * 0.5 : player.y;
-      const combatSpan = nearestThreat ? dist(player.x, player.y, nearestThreat.x, nearestThreat.y) : 0;
-      _camTarget3D.set(focusX - ARENA.cx, Math.max(0, player.z) * 0.4, focusY - ARENA.cy);
+      _camTarget3D.set(
+        player.x - ARENA.cx,
+        Math.max(0, player.z) * 0.28,
+        player.y - ARENA.cy
+      );
       if (!threeCamInitialized) {
         resetThreeCamera(player);
       } else {
         _prevCamTarget3D.copy(threeControls.target);
-        threeControls.target.lerp(_camTarget3D, 0.1);
+        threeControls.target.lerp(_camTarget3D, 0.22);
         _camDelta3D.subVectors(threeControls.target, _prevCamTarget3D);
         threeCamera.position.add(_camDelta3D);
-        const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.18 : 1;
-        const desiredFrameDistance = clamp((410 + combatSpan * 0.62) * portraitFactor, 410, 900);
-        _camOffset3D.subVectors(threeCamera.position, threeControls.target);
-        const currentFrameDistance = _camOffset3D.length();
-        if (currentFrameDistance > 1) {
-          // Pull in as well as push out; the old camera only ever zoomed farther away.
-          const nextDistance = currentFrameDistance + (desiredFrameDistance - currentFrameDistance) * 0.045;
-          _camOffset3D.setLength(nextDistance);
-          threeCamera.position.copy(threeControls.target).add(_camOffset3D);
-        }
         threeControls.update();
       }
     }
@@ -10712,13 +10821,16 @@ let rpgState={xp:0,level:1,skillPoints:0,zone:"rootwild",spec:null,talents:{},zo
 try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1)rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["rootwild"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone}}catch(_){ }
 let rpgLastKills=STATS.kills;
 
-let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialEnemy=null;
+let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialEnemy=null;
 const RPG_TUTORIAL_STEPS=[
  {title:"Wake beneath the roots",copy:"Drag on the left side of the screen to move. Follow the carved passage and travel a short distance.",ready:()=>rpgTutorialMove>180,button:"Continue"},
  {title:"Learn to vault",copy:"Use the large JUMP button above your main attack. A small vault clears obstacles and gaps.",ready:()=>rpgTutorialJumped,button:"Continue"},
- {title:"Test your mandibles",copy:"Tap the large primary attack button once. You do not need to fight everything you meet.",ready:()=>rpgTutorialAttacked,button:"Continue"},
- {title:"Gather a living cache",copy:"Tap the glowing resource in the chamber near you. Resources restore vitality and grant experience.",ready:()=>rpgTutorialGathered,button:"Continue"},
- {title:"One deliberate fight",copy:"A lone root scavenger is guarding the passage. Approach it and defeat it to finish the field guide.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Finish guide"}
+ {title:"Test your mandibles",copy:"Tap the large primary attack button once. You can defend yourself without picking every fight.",ready:()=>rpgTutorialAttacked,button:"Continue"},
+ {title:"Brace and defend",copy:"Tap GUARD to reduce incoming damage. Timing matters more than button mashing.",ready:()=>rpgTutorialGuarded,button:"Continue"},
+ {title:"Burst forward",copy:"Tap DASH to make a quick reposition through a dangerous stretch of tunnel.",ready:()=>rpgTutorialDashed,button:"Continue"},
+ {title:"Use your special",copy:"Try your special action once. Its effect depends on your current combat state.",ready:()=>rpgTutorialSpecialed,button:"Continue"},
+ {title:"Gather a living cache",copy:"Tap the glowing resource in the chamber near you. Caches restore vitality and grant experience.",ready:()=>rpgTutorialGathered,button:"Continue"},
+ {title:"One deliberate fight",copy:"A lone Root Scavenger is the field guide's only required fight. Approach, attack, and finish it when ready.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Finish guide"}
 ];
 let rpgTutorialRenderKey="";
 function rpgTutorialRender(){
@@ -10728,7 +10840,7 @@ function rpgTutorialRender(){
  const ready=!!step.ready(),key=rpgTutorialStep+":"+ready;
  if(key===rpgTutorialRenderKey)return;rpgTutorialRenderKey=key;
  panel.classList.add("show");
- document.getElementById("rpg-tutorial-step").textContent="FIELD GUIDE · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 05";
+ document.getElementById("rpg-tutorial-step").textContent="FIELD GUIDE · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 08";
  document.getElementById("rpg-tutorial-title").textContent=step.title;
  document.getElementById("rpg-tutorial-copy").textContent=step.copy;
  const next=document.getElementById("rpg-tutorial-next");next.textContent=step.button;next.disabled=!ready;
@@ -10762,6 +10874,9 @@ document.getElementById("rpg-tutorial-next").addEventListener("click",rpgTutoria
 document.getElementById("rpg-tutorial-skip").addEventListener("click",()=>{if(rpgTutorialEnemy)rpgTutorialEnemy.dead=true;rpgState.tutorialDone=true;rpgSave();rpgTutorialRender();rpgToast("Field guide skipped")});
 document.getElementById("act-vault").addEventListener("pointerdown",()=>{rpgTutorialJumped=true},{capture:true});
 document.getElementById("act-primary").addEventListener("pointerdown",()=>{rpgTutorialAttacked=true},{capture:true});
+document.getElementById("act-guard").addEventListener("pointerdown",()=>{rpgTutorialGuarded=true},{capture:true});
+document.getElementById("act-dash").addEventListener("pointerdown",()=>{rpgTutorialDashed=true},{capture:true});
+document.getElementById("act-special").addEventListener("pointerdown",()=>{rpgTutorialSpecialed=true},{capture:true});
 
 function rpgSave(){try{localStorage.setItem(RPG_KEY,JSON.stringify({version:1,data:rpgState}))}catch(_){}}
 function rpgNeed(level){return Math.round(100*Math.pow(level,1.32))}
@@ -10808,7 +10923,7 @@ function rpgEnterZone(id,entrySide=null){
   p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;
   rpgState.zone=id;rpgState.zoneKills=0;
   const map=getRpgTunnelMap(zone,ARENA.squareHalf);
-  const shouldSpawn=zone.id!=="rootwild"||rpgState.tutorialDone;
+  const shouldSpawn=zone.id==="glassfen"||zone.id==="palegrave";
   if(shouldSpawn){
     const route=map.paths.find(path=>path.gate)||map.paths[0];
     const spawn=route.points[Math.min(1,route.points.length-1)];
@@ -10820,7 +10935,7 @@ function rpgEnterZone(id,entrySide=null){
   rpgSave();rpgRefresh();rpgRenderZones();
   document.querySelectorAll(".rpg-panel").forEach(x=>x.classList.remove("open"));
   camera2D.x=p.x;camera2D.y=p.y;camera2D.initialized=true;
-  if(CONFIG.viewMode==="3d")resetThreeCamera(p);
+  if(CONFIG.viewMode==="3d"){rebuild3DArena();resetThreeCamera(p);}
   rpgTransitionUntil=performance.now()+900;
   rpgToast("Entered "+zone.name);
 }

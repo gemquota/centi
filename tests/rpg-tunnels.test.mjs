@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getRpgTunnelMap, resolveRpgTunnelPosition, findRpgTunnelPoi } from "../rpg/world/tunnels.js";
+import { getRpgTunnelMap, resolveRpgTunnelPosition, findRpgTunnelPoi, getRpgCavernProfile } from "../rpg/world/tunnels.js";
 
 const zone={id:"rootwild",level:1,hue:112,foes:["Mossback"],exits:[{side:"east",to:"glassfen"},{side:"south",to:"ironhollow"}]};
 
@@ -14,10 +14,15 @@ test("tunnel map connects the central chamber to each registered gate",()=>{
  }
 });
 
-test("tunnel map generation is deterministic and regionally decorated",()=>{
- assert.deepEqual(getRpgTunnelMap(zone,1400),getRpgTunnelMap(zone,1400));
- assert.ok(getRpgTunnelMap(zone,1400).chambers.length>=3);
- assert.ok(getRpgTunnelMap(zone,1400).resources.length>=3);
+test("tunnel map generation is deterministic, wider and regionally decorated",()=>{
+ const map=getRpgTunnelMap(zone,1400);
+ assert.deepEqual(map,getRpgTunnelMap(zone,1400));
+ assert.ok(map.chambers.length>=3);
+ assert.ok(map.resources.length>=3);
+ const routes=map.paths.filter(path=>path.gate);
+ assert.ok(routes.every(path=>path.width>=228));
+ assert.ok(new Set(routes.map(path=>path.width)).size>1);
+ assert.ok(map.paths.filter(path=>path.branch).every(path=>path.width>=142));
 });
 
 test("tunnel collision permits corridor travel and blocks movement through walls",()=>{
@@ -34,4 +39,13 @@ test("tunnel resources can be found by proximity",()=>{
  const poi=getRpgTunnelMap(zone,1400).resources[0];
  assert.equal(findRpgTunnelPoi(zone,poi.x,poi.y,30,1400)?.id,poi.id);
  assert.equal(findRpgTunnelPoi(zone,poi.x+5000,poi.y,30,1400),null);
+});
+
+test("each region has a distinct underground cavern biome profile",()=>{
+ const ids=["rootwild","glassfen","ironhollow","palegrave"];
+ const profiles=ids.map(id=>getRpgCavernProfile(id));
+ assert.equal(new Set(profiles.map(p=>p.name)).size,4);
+ assert.equal(new Set(profiles.map(p=>p.floor)).size,4);
+ assert.equal(new Set(profiles.map(p=>p.flora)).size,4);
+ assert.ok(profiles.every(p=>p.ceiling>=1900));
 });

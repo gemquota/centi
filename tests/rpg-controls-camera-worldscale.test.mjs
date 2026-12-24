@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+test("RPG touch controls are configurable from the settings drawer",()=>{
+ const html=readFileSync(new URL("../rpg.html",import.meta.url),"utf8");
+ assert.match(html,/id="rpg-settings-trigger"/);
+ assert.match(html,/id="setting-joystick"/);
+ assert.match(html,/id="setting-combat"/);
+ assert.match(html,/id="setting-control-hints"/);
+ assert.match(html,/controls-hidden/);
+ assert.match(html,/applyTouchControlSettings/);
+});
+
+test("3D follow camera aims above the player and keeps a wider follow distance",()=>{
+ const html=readFileSync(new URL("../rpg.html",import.meta.url),"utf8");
+ assert.match(html,/const cameraDistance = 760 \* portraitFactor/);
+ assert.match(html,/const targetY = ty \+ 34/);
+ assert.match(html,/targetY \+ cameraDistance \* 0\.56/);
+ assert.match(html,/player\.y - ARENA\.cy/);
+});
+
+test("RPG world scale is expanded and mobile combat controls remain compact",()=>{
+ const html=readFileSync(new URL("../rpg.html",import.meta.url),"utf8");
+ assert.match(html,/const ARENA_SCALE = 5\.2/);
+ assert.match(html,/#action-pad \.action-btn\{width:56px;height:56px\}/);
+});

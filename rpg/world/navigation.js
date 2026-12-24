@@ -1,3 +1,4 @@
+import { getRpgTunnelMap } from "./tunnels.js";
 /** Route waypoints through the connected tunnel graph. Coordinates are zone-local. */
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);

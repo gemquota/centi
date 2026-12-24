@@ -10817,39 +10817,41 @@ const RPG_SPECS = [
  {id:"wraith",name:"Wraith",desc:"Mobile ambusher. +18% speed, -6% maximum vitality.",apply:p=>{p.traits.speed=(p.traits.speed||1)*1.18;p.maxHealth*=.94;p.currentHp=Math.min(p.currentHp,p.maxHealth)}}
 ];
 const RPG_KEY="centi-rpg-profile-v1";
-let rpgState={xp:0,level:1,skillPoints:0,zone:"rootwild",spec:null,talents:{},zoneKills:0,discoveredZones:["rootwild"],collectedResources:[],tutorialDone:false};
-try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1)rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["rootwild"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone}}catch(_){ }
+let rpgState={xp:0,level:1,skillPoints:0,zone:"crownfall",spec:null,talents:{},zoneKills:0,discoveredZones:["crownfall"],collectedResources:[],tutorialDone:false,loadoutChosen:false,loadout:""};
+try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1){rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["crownfall"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone,loadoutChosen:!!saved.data?.loadoutChosen,loadout:saved.data?.loadout||""};if(!rpgState.tutorialDone&&rpgState.zone==="rootwild")rpgState.zone="crownfall"}}catch(_){ }
 let rpgLastKills=STATS.kills;
 
 let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialEnemy=null;
 const RPG_TUTORIAL_STEPS=[
- {title:"Wake beneath the roots",copy:"Drag on the left side of the screen to move. Follow the carved passage and travel a short distance.",ready:()=>rpgTutorialMove>180,button:"Continue"},
- {title:"Learn to vault",copy:"Use the large JUMP button above your main attack. A small vault clears obstacles and gaps.",ready:()=>rpgTutorialJumped,button:"Continue"},
- {title:"Test your mandibles",copy:"Tap the large primary attack button once. You can defend yourself without picking every fight.",ready:()=>rpgTutorialAttacked,button:"Continue"},
- {title:"Brace and defend",copy:"Tap GUARD to reduce incoming damage. Timing matters more than button mashing.",ready:()=>rpgTutorialGuarded,button:"Continue"},
- {title:"Burst forward",copy:"Tap DASH to make a quick reposition through a dangerous stretch of tunnel.",ready:()=>rpgTutorialDashed,button:"Continue"},
- {title:"Use your special",copy:"Try your special action once. Its effect depends on your current combat state.",ready:()=>rpgTutorialSpecialed,button:"Continue"},
- {title:"Gather a living cache",copy:"Tap the glowing resource in the chamber near you. Caches restore vitality and grant experience.",ready:()=>rpgTutorialGathered,button:"Continue"},
- {title:"One deliberate fight",copy:"A lone Root Scavenger is the field guide's only required fight. Approach, attack, and finish it when ready.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Finish guide"}
+ {title:"Crownfall · The palace is breached",copy:"The Grasshopper Dominion has broken the royal wall. Your commander is dead. The quartermaster's aide has one usable field kit. Take the sword and shield, then get the survivors out.",ready:()=>!!rpgState.loadoutChosen,button:"Enter the battle"},
+ {title:"Move through the courtyard",copy:"Drag on the left side of the screen. Keep moving: the breach is still open and the defenders are falling back.",ready:()=>rpgTutorialMove>150,button:"Continue"},
+ {title:"Vault the fallen masonry",copy:"Use the prominent JUMP button above your main attack to clear rubble and broken palace fittings.",ready:()=>rpgTutorialJumped,button:"Continue"},
+ {title:"Strike the invading line",copy:"Tap the primary attack button to use your equipped sword. The Grasshopper vanguard is pressing through the breach.",ready:()=>rpgTutorialAttacked,button:"Continue"},
+ {title:"Hold behind your shield",copy:"Tap and hold GUARD to brace against the vanguard. A shield is for surviving the first impact, not decorating your carapace.",ready:()=>rpgTutorialGuarded,button:"Continue"},
+ {title:"Break contact",copy:"Use DASH to cross the exposed courtyard and avoid being surrounded.",ready:()=>rpgTutorialDashed,button:"Continue"},
+ {title:"Use your centipede technique",copy:"Try your special action once. Your inherited venom and close-range techniques remain available alongside the royal kit.",ready:()=>rpgTutorialSpecialed,button:"Continue"},
+ {title:"Drive back the vanguard",copy:"Defeat the Grasshopper Vanguard. This is a retreat action, not a heroic last stand. The palace is lost; the kingdom is not.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Finish prologue"}
 ];
 let rpgTutorialRenderKey="";
 function rpgTutorialRender(){
  const panel=document.getElementById("rpg-tutorial");if(!panel)return;
  if(rpgState.tutorialDone){panel.classList.remove("show");rpgTutorialRenderKey="done";return}
  const step=RPG_TUTORIAL_STEPS[rpgTutorialStep];if(!step)return;
+ const equip=document.getElementById("rpg-tutorial-equip");if(equip)equip.style.display=rpgTutorialStep===0&&!rpgState.loadoutChosen?"inline-flex":"none";
  const ready=!!step.ready(),key=rpgTutorialStep+":"+ready;
  if(key===rpgTutorialRenderKey)return;rpgTutorialRenderKey=key;
  panel.classList.add("show");
- document.getElementById("rpg-tutorial-step").textContent="FIELD GUIDE · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 08";
+ document.getElementById("rpg-tutorial-step").textContent="CROWNFALL · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 08";
  document.getElementById("rpg-tutorial-title").textContent=step.title;
  document.getElementById("rpg-tutorial-copy").textContent=step.copy;
  const next=document.getElementById("rpg-tutorial-next");next.textContent=step.button;next.disabled=!ready;
 }
 function rpgTutorialSpawnEnemy(){
- const zone=RPG_ZONES.find(z=>z.id==="rootwild"),map=getRpgTunnelMap(zone,ARENA.squareHalf),route=map.paths.find(path=>path.gate)||map.paths[0];
+ if(rpgTutorialEnemy&&!rpgTutorialEnemy.dead)return;
+ const zone=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES.find(z=>z.id==="crownfall"),map=getRpgTunnelMap(zone,ARENA.squareHalf),route=map.paths.find(path=>path.gate)||map.paths[0];
  const point=route.points[Math.min(1,route.points.length-1)];
- const foe=new Centipede(nextId++,"Root Scavenger",ARENA.cx+point.x,ARENA.cy+point.y,8,{hue:104,size:.72,attack:.58,defense:.72,speed:.72,carnivory:.45});
- foe.rpgPassive=true;foe.rpgAggroRadius=330;centipedes.push(foe);rpgTutorialEnemy=foe;
+ const foe=new Centipede(nextId++,"Grasshopper Vanguard",ARENA.cx+point.x,ARENA.cy+point.y,10,{hue:42,size:1.08,attack:.92,defense:.88,speed:1.05,carnivory:.18,aggression:1.0});
+ foe.rpgFaction="grasshopper-dominion";foe.rpgRole="invasion-vanguard";foe.rpgPassive=true;foe.rpgAggroRadius=520;centipedes.push(foe);rpgTutorialEnemy=foe;
 }
 function rpgTutorialAdvance(){
  if(rpgState.tutorialDone)return;
@@ -10871,6 +10873,8 @@ function rpgTickTutorial(dt){
  rpgTutorialRender();
 }
 document.getElementById("rpg-tutorial-next").addEventListener("click",rpgTutorialAdvance);
+const rpgEquipBtn=document.createElement("button");rpgEquipBtn.id="rpg-tutorial-equip";rpgEquipBtn.textContent="TAKE SWORD + SHIELD";rpgEquipBtn.style.marginRight="8px";document.querySelector("#rpg-tutorial .row").prepend(rpgEquipBtn);
+rpgEquipBtn.addEventListener("click",()=>{if(rpgState.loadoutChosen)return;const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;p.traits.attack=(p.traits.attack||1)*1.12;p.traits.defense=(p.traits.defense||1)*1.18;p.rpgWeapon="royal-shortblade";p.rpgShield="citadel-buckler";rpgState.loadoutChosen=true;rpgState.loadout="royal-sword-and-shield";rpgSave();rpgTutorialRender();rpgToast("Royal shortblade and buckler equipped")});
 document.getElementById("rpg-tutorial-skip").addEventListener("click",()=>{if(rpgTutorialEnemy)rpgTutorialEnemy.dead=true;rpgState.tutorialDone=true;rpgSave();rpgTutorialRender();rpgToast("Field guide skipped")});
 document.getElementById("act-vault").addEventListener("pointerdown",()=>{rpgTutorialJumped=true},{capture:true});
 document.getElementById("act-primary").addEventListener("pointerdown",()=>{rpgTutorialAttacked=true},{capture:true});
@@ -10919,17 +10923,20 @@ function rpgEnterZone(id,entrySide=null){
   for(const c of centipedes){if(c!==p){c.dead=true;c.releaseBackMount?.(false)}}
   centipedes=[p];meatChunks=[];fruitPods=[];
   const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,.60):{x:0,y:0};
-  p.x=ARENA.cx+entry.x;p.y=ARENA.cy+entry.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;
+  const start=id==="crownfall"?{x:-150,y:150}:entry;
+  p.x=ARENA.cx+start.x;p.y=ARENA.cy+start.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;
   p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;
   rpgState.zone=id;rpgState.zoneKills=0;
   const map=getRpgTunnelMap(zone,ARENA.squareHalf);
-  const shouldSpawn=zone.id==="glassfen"||zone.id==="palegrave";
+  const shouldSpawn=zone.id==="glassfen"||zone.id==="palegrave"||zone.id==="crownfall";
   if(shouldSpawn){
     const route=map.paths.find(path=>path.gate)||map.paths[0];
     const spawn=route.points[Math.min(1,route.points.length-1)];
-    const foe=new Centipede(nextId++,zone.foes[0],ARENA.cx+spawn.x,ARENA.cy+spawn.y,10,
-      {hue:zone.hue,size:.92,attack:.82,defense:1.0,speed:.82,carnivory:.65});
-    foe.rpgPassive=true;foe.rpgAggroRadius=340;centipedes.push(foe);
+    const invading=zone.id==="crownfall";
+    const foe=new Centipede(nextId++,invading?"Grasshopper Vanguard":zone.foes[0],ARENA.cx+spawn.x,ARENA.cy+spawn.y,invading?10:10,
+      invading?{hue:42,size:1.08,attack:.92,defense:.88,speed:1.05,carnivory:.18,aggression:1.0}:{hue:zone.hue,size:.92,attack:.82,defense:1.0,speed:.82,carnivory:.65});
+    foe.rpgFaction=invading?"grasshopper-dominion":"wild";foe.rpgRole=invading?"invasion-vanguard":"territorial-creature";foe.rpgPassive=true;foe.rpgAggroRadius=invading?520:340;centipedes.push(foe);
+    if(invading&&!rpgState.tutorialDone)rpgTutorialEnemy=foe;
   }
   if(!rpgState.discoveredZones.includes(id))rpgState.discoveredZones.push(id);
   rpgSave();rpgRefresh();rpgRenderZones();
@@ -10942,6 +10949,32 @@ function rpgEnterZone(id,entrySide=null){
 
 function rpgTickTraversal(){if(performance.now()<rpgTransitionUntil)return;const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;for(const exit of zone.exits){const gate=rpgGatePosition(exit.side);if(Math.hypot(p.x-gate.x,p.y-gate.y)>92)continue;if(rpgState.level<exit.unlock){if(performance.now()-rpgGateNoticeAt>1800){rpgGateNoticeAt=performance.now();rpgToast("Gate sealed · requires level "+exit.unlock)}return}rpgEnterZone(exit.to,oppositeZoneSide(exit.side));return}}
 function rpgDrawWorldGates(){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;for(const exit of zone.exits){const p=rpgGatePosition(exit.side),open=rpgState.level>=exit.unlock;ctx2D.save();ctx2D.translate(p.x,p.y);const pulse=(Math.sin(performance.now()*.004)+1)*.5;ctx2D.shadowBlur=open?22+12*pulse:8;ctx2D.shadowColor=open?"#66f4d0":"#e7a04a";ctx2D.strokeStyle=open?"rgba(102,244,208,.95)":"rgba(231,160,74,.8)";ctx2D.lineWidth=8;ctx2D.beginPath();ctx2D.arc(0,0,38+3*pulse,0,Math.PI*2);ctx2D.stroke();ctx2D.shadowBlur=0;ctx2D.fillStyle=open?"rgba(34,111,102,.28)":"rgba(120,75,35,.24)";ctx2D.beginPath();ctx2D.arc(0,0,29,0,Math.PI*2);ctx2D.fill();ctx2D.fillStyle=open?"#cafff0":"#ffd8a0";ctx2D.font="900 13px system-ui";ctx2D.textAlign="center";ctx2D.fillText(open?"⇢":"🔒",0,5);ctx2D.font="bold 11px system-ui";ctx2D.fillText((RPG_ZONES.find(z=>z.id===exit.to)?.name||exit.to).toUpperCase(),0,-55);ctx2D.font="10px system-ui";ctx2D.fillText(open?"WORLD GATE":"LEVEL "+exit.unlock,0,58);ctx2D.restore()}}
+function rpgDrawCrownfallSetpiece(){
+ const c=ctx2D;c.save();
+ // Royal courtyard: chitin-inlaid flagstones, segmented palace arches and a breached gate.
+ c.fillStyle="#302b29";c.strokeStyle="#a88b67";c.lineWidth=18;c.beginPath();c.ellipse(0,0,390,300,0,0,Math.PI*2);c.fill();c.stroke();
+ c.strokeStyle="rgba(220,190,145,.32)";c.lineWidth=3;
+ for(let i=-3;i<=3;i++){c.beginPath();c.moveTo(i*86,-270);c.lineTo(i*86,270);c.stroke()}
+ c.strokeStyle="#8e6b4d";c.lineWidth=24;c.beginPath();c.moveTo(-330,-245);c.lineTo(-220,-315);c.lineTo(-110,-280);c.lineTo(0,-330);c.lineTo(120,-285);c.lineTo(250,-315);c.lineTo(340,-245);c.stroke();
+ // Palace wall and the torn breach beyond the north arcade.
+ c.fillStyle="#65513f";c.fillRect(-390,-385,780,58);c.fillStyle="#161d1b";c.fillRect(-104,-405,208,82);
+ c.fillStyle="#c68b49";c.shadowColor="#ff7a3d";c.shadowBlur=22;c.beginPath();c.arc(0,-360,18,0,Math.PI*2);c.fill();c.shadowBlur=0;
+ // Broken masonry and splintered chitin beams.
+ for(const [x,y,r] of [[-280,-255,35],[-225,-290,24],[245,-250,42],[300,-285,26],[90,205,34],[-310,170,28]]){
+  c.save();c.translate(x,y);c.rotate((x+y)*.003);c.fillStyle="#84705c";c.strokeStyle="#c3a17c";c.lineWidth=4;c.beginPath();c.moveTo(-r,-r*.5);c.lineTo(r*.65,-r);c.lineTo(r,r*.2);c.lineTo(-r*.25,r);c.closePath();c.fill();c.stroke();c.restore();
+ }
+ // The fallen commander is a large, armoured centipede under a collapsed lintel.
+ c.save();c.translate(120,115);c.rotate(-.22);c.strokeStyle="#b58a45";c.lineWidth=18;c.lineCap="round";c.beginPath();c.moveTo(-72,0);c.bezierCurveTo(-28,-34,35,38,90,0);c.stroke();
+ for(let i=0;i<8;i++){c.fillStyle=i%2?"#755638":"#9b7544";c.beginPath();c.ellipse(-65+i*22,Math.sin(i*.8)*13,14,10,.2,0,Math.PI*2);c.fill()}
+ c.fillStyle="#d7b77b";c.beginPath();c.arc(103,-5,20,0,Math.PI*2);c.fill();c.fillStyle="#34251e";c.fillRect(68,-31,90,15);c.restore();
+ c.fillStyle="#f1d7a7";c.font="bold 13px system-ui";c.textAlign="center";c.fillText("COMMANDER · FALLEN",120,165);
+ // Quartermaster's aide: small, upright arthropod silhouette beside the emergency kit.
+ c.save();c.translate(-265,48);c.fillStyle="#6c9a73";c.strokeStyle="#c2dfad";c.lineWidth=5;c.beginPath();c.ellipse(0,0,25,19,-.2,0,Math.PI*2);c.fill();c.stroke();
+ for(let i=0;i<4;i++){c.beginPath();c.moveTo(-12+i*8,12);c.lineTo(-23+i*12,34);c.stroke()}
+ c.fillStyle="#d8f0bd";c.beginPath();c.arc(18,-8,12,0,Math.PI*2);c.fill();c.restore();
+ c.fillStyle="#d8f0bd";c.font="bold 12px system-ui";c.textAlign="center";c.fillText("QUARTERMASTER'S AIDE", -265,96);
+ c.restore();
+}
 function rpgDrawBiome(){
   const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return;
   const viewW=window.innerWidth/(camera2D.zoom||1),viewH=window.innerHeight/(camera2D.zoom||1);
@@ -10952,6 +10985,7 @@ function rpgDrawBiome(){
     minX:camera2D.x-ARENA.cx-viewW*.65,minY:camera2D.y-ARENA.cy-viewH*.65,
     maxX:camera2D.x-ARENA.cx+viewW*.65,maxY:camera2D.y-ARENA.cy+viewH*.65
   },rpgState.collectedResources);
+  if(zone.id==="crownfall")rpgDrawCrownfallSetpiece();
   ctx2D.restore();
 }
 document.getElementById("rpg-world-btn").addEventListener("click",()=>{rpgRenderZones();rpgOpen("rpg-world-panel")});document.getElementById("rpg-skills-btn").addEventListener("click",()=>{rpgRenderTalents();rpgOpen("rpg-skills-panel")});document.getElementById("rpg-char-btn").addEventListener("click",()=>{rpgRenderSpecs();rpgOpen("rpg-char-panel")});document.querySelectorAll("[data-rpg-close]").forEach(b=>b.addEventListener("click",()=>b.closest(".rpg-panel")?.classList.remove("open")));

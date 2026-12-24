@@ -1742,6 +1742,13 @@
 
 #rpg-tutorial{position:fixed;z-index:130;top:104px;left:50%;transform:translateX(-50%);width:min(390px,calc(100vw - 28px));padding:14px 16px;border:1px solid rgba(139,220,145,.5);border-radius:16px;background:rgba(7,20,17,.94);box-shadow:0 12px 40px #0009;backdrop-filter:blur(12px);color:#e8ffe9;display:none;pointer-events:auto}#rpg-tutorial.show{display:block}#rpg-tutorial .eyebrow{font:800 10px ui-monospace,monospace;letter-spacing:.16em;color:#8bdc91}#rpg-tutorial h3{font:800 17px system-ui;margin:5px 0}#rpg-tutorial p{font:13px/1.45 system-ui;color:#b7d4bf;margin:0 0 10px}#rpg-tutorial .row{display:flex;gap:8px;align-items:center}#rpg-tutorial button{border:1px solid #5b9b6c;border-radius:10px;background:#214c32;color:#effff0;font:800 12px system-ui;padding:9px 12px}#rpg-tutorial button:disabled{opacity:.38}#rpg-tutorial .skip{background:transparent;border-color:#385344;color:#9db9a4}
 
+/* Keep drag affordances clear of panel titles and make touch dragging reliable. */
+#rpg-hud{padding-top:42px}
+.rpg-panel{padding-top:44px}
+#rpg-tutorial{padding-top:42px}
+#touch-joystick-zone,#act-primary,#act-vault,#act-special,#act-guard,#act-dash{touch-action:none}
+.rpg-layout-compact .rpg-layout-grip{padding:3px 4px;font-size:9px;letter-spacing:0}
+.rpg-layout-compact .rpg-layout-hide{padding:3px 4px!important;min-width:18px;min-height:18px;font-size:9px!important}
 /* Final cascade override: tutorial dialogue must never extend past the viewport. */
 #rpg-tutorial{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:auto;transform:none;width:auto;max-width:390px;max-height:38dvh;overflow:auto;box-sizing:border-box}
 @media(max-width:768px){#rpg-tutorial{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));max-width:none;max-height:32dvh;padding:10px 12px}}
@@ -10988,9 +10995,9 @@ document.getElementById("act-special").addEventListener("pointerdown",()=>{rpgTu
  }
  for(const [label,selector] of targets){
   const el=document.querySelector(selector);if(!el)continue;const key=selector;el.classList.add("rpg-layout-managed");
-  const handle=document.createElement("span");handle.className="rpg-layout-handle";
-  const grip=document.createElement("span");grip.className="rpg-layout-grip";grip.textContent="⠿ "+label;
-  const hide=document.createElement("span");hide.className="rpg-layout-hide";hide.textContent="Hide";hide.setAttribute("role","button");hide.tabIndex=0;const hideItem=e=>{e.stopPropagation();saved[key]={...(saved[key]||{}),hidden:true};el.classList.add("rpg-layout-hidden");persist();renderDock()};hide.addEventListener("pointerdown",e=>e.stopPropagation());hide.addEventListener("click",hideItem);hide.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hideItem(e)}});
+  const handle=document.createElement("span");handle.className="rpg-layout-handle"+(el.tagName==="BUTTON"?" rpg-layout-compact":"");
+  const grip=document.createElement("span");grip.className="rpg-layout-grip";grip.textContent=el.tagName==="BUTTON"?"⠿":"⠿ "+label;
+  const hide=document.createElement("span");hide.className="rpg-layout-hide";hide.textContent=el.tagName==="BUTTON"?"×":"Hide";hide.setAttribute("role","button");hide.tabIndex=0;const hideItem=e=>{e.stopPropagation();saved[key]={...(saved[key]||{}),hidden:true};el.classList.add("rpg-layout-hidden");persist();renderDock()};hide.addEventListener("pointerdown",e=>e.stopPropagation());hide.addEventListener("click",hideItem);hide.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hideItem(e)}});
   handle.append(grip,hide);el.appendChild(handle);entries.push({label,key,el});
   const v=saved[key]||{};if(v.hidden)el.classList.add("rpg-layout-hidden");
   if(Number.isFinite(v.x)&&Number.isFinite(v.y)){el.style.left=v.x+"px";el.style.top=v.y+"px";el.style.right="auto";el.style.bottom="auto";el.style.transform="none"}

@@ -129,3 +129,15 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
   ctx.restore();
   return map.resources.filter(poi=>!collected.includes(poi.id));
 }
+
+
+const CAVERN_PROFILES = Object.freeze({
+  rootwild: Object.freeze({name:"The Verdant Deep",biome:"rootwild",floor:0x243a2a,rock:0x14231b,edge:0x527b57,glow:0x8bdc91,accent:0xb6d88b,water:0x245b55,ambient:0x83cda0,fog:0x10251c,flora:"fungal-roots",ceiling:2100}),
+  glassfen: Object.freeze({name:"The Drowned Prism",biome:"glassfen",floor:0x18363a,rock:0x0c222b,edge:0x347c80,glow:0x65e8d2,accent:0xa4fff0,water:0x167f88,ambient:0x75d8cf,fog:0x102e35,flora:"crystal-wetland",ceiling:2250}),
+  ironhollow: Object.freeze({name:"The Cinder Vault",biome:"ironhollow",floor:0x38291f,rock:0x1d1714,edge:0x936445,glow:0xffa65e,accent:0xe9a16a,water:0x9b4828,ambient:0xd69a68,fog:0x2a1b16,flora:"basalt-ore",ceiling:1950}),
+  palegrave: Object.freeze({name:"The Ossuary Cathedral",biome:"palegrave",floor:0x302d42,rock:0x171625,edge:0x7770a9,glow:0xc9baff,accent:0xe2d9ff,water:0x56527f,ambient:0xb8b4db,fog:0x211e34,flora:"pale-crystal",ceiling:2400})
+});
+export function getRpgCavernProfile(zone) {
+  const id=typeof zone==="string"?zone:zone?.id;
+  return CAVERN_PROFILES[id] || CAVERN_PROFILES.rootwild;
+}

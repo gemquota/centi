@@ -43,6 +43,19 @@ export function findRpgTunnelRoute(zone,start,goal,bodyRadius=18,halfExtent=1400
   const a=path.points[i],b=path.points[i+1],aId=nodeKey(a),bId=nodeKey(b);
   addEdge(graph,aId,bId,distance(a,b));
  }
+ // Branch alcoves begin in the middle of a main corridor, not at a main node.
+ // Join each branch root to the nearest non-branch segment so the graph remains connected.
+ for(const branch of map.paths.filter(path=>path.branch)){
+  const root=branch.points[0],rootId=nodeKey(root);let best=null;
+  for(const main of map.paths.filter(path=>!path.branch))for(let i=0;i<main.points.length-1;i++){
+   const a=main.points[i],b=main.points[i+1],p=projectToSegment(root,a,b);
+   if(!best||p.distance<best.distance)best={...p,aId:nodeKey(a),bId:nodeKey(b)};
+  }
+  if(best&&best.distance<2){
+   addEdge(graph,rootId,best.aId,best.t*best.length);
+   addEdge(graph,rootId,best.bId,(1-best.t)*best.length);
+  }
+ }
  const S="__route_start__",G="__route_goal__";
  const connectProjection=(id,p)=>{
   const clearance=Math.max(0,p.distance);

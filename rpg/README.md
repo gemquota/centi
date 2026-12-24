@@ -39,3 +39,8 @@ Each zone is housed inside a distinct cavern:
 - Palegrave: the Ossuary Cathedral, pale crystal spires and fossil-like formations.
 
 The 3D cavern is rebuilt only on initialization or a zone transition. It uses bounded static geometry rather than per-frame terrain generation. 2D and 3D share the same tunnel map and gate positions.
+
+
+### Faction hostility
+
+Faction engagement is centralized in `rpg/combat/factions.js`. Crownfall is protected royal territory: Grasshopper Dominion troops are the only hostile faction there, including during the opening tutorial. Outside Crownfall, matching explicit faction IDs are allied while rival or unassigned creatures can engage normally. Combat and AI target-selection paths must use this shared policy rather than infer hostility from proximity or species alone.

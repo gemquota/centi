@@ -2124,6 +2124,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RPG_ZONES } from './rpg/zones/registry.js';
+import { canRpgEngage } from './rpg/combat/factions.js';
 import { oppositeZoneSide, zoneEntryPoint } from './rpg/world/traversal.js';
 import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPosition, getRpgCavernProfile } from './rpg/world/tunnels.js';
 
@@ -2921,7 +2922,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     getNearestEnemyDistance() {
       let minD = Infinity;
       for (const other of centipedes) {
-        if (other === this || other.dead || other.isBurrowed) continue;
+        if (other === this || other.dead || other.isBurrowed || !rpgCanEngage(this,other)) continue;
         const d = dist(this.x, this.y, other.x, other.y);
         if (d < minD) minD = d;
       }
@@ -3103,7 +3104,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
       let hitEnemy = false;
       for (const other of centipedes) {
-        if (other === this || other.dead) continue;
+        if (other === this || other.dead || !rpgCanEngage(this,other)) continue;
         if (dist(this.x, this.y, other.x, other.y) < 120) {
           other.currentHp -= 35 * DAMAGE_SCALE * this.getComboDamageBonus();
           other.health = Math.max(0, other.currentHp / other.maxHealth);
@@ -3171,7 +3172,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       this.triggerImpactWave(0, -Math.cos(this.heading), -Math.sin(this.heading), 1.8);
       let hitEnemy = false;
       for (const other of centipedes) {
-        if (other === this || other.dead || other.isBurrowed) continue;
+        if (other === this || other.dead || other.isBurrowed || !rpgCanEngage(this,other)) continue;
         const d = dist(this.x, this.y, other.x, other.y);
         if (d < 185 * rangeBoost && d > 1) {
           if (other.dashInvuln > 0) continue;
@@ -3220,7 +3221,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       const tail = this.segments[this.segments.length - 1];
       const reach = this.chargeBoost > 1.1 ? 136 : 112;
       for (const other of centipedes) {
-        if (other === this || other.dead || other.isBurrowed) continue;
+        if (other === this || other.dead || other.isBurrowed || !rpgCanEngage(this,other)) continue;
         if (this.attackAnim.hitIds.has(other.id)) continue;
         if (dist(tail.x, tail.y, other.x, other.y) < reach) {
           if (other.dashInvuln > 0) continue;
@@ -3761,7 +3762,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       // Auto-Feint if double-tapping while Dash is cooling, or if an enemy is actively winding up right next to us while Dash is cooling
       let enemyWindingUpNear = false;
       for (const other of centipedes) {
-        if (other === this || other.dead || other.isBurrowed) continue;
+        if (other === this || other.dead || other.isBurrowed || !rpgCanEngage(this,other)) continue;
         if (other.attackAnim.active && other.attackAnim.progress < 0.35 && dist(this.x, this.y, other.x, other.y) < 175) {
           enemyWindingUpNear = true;
           break;
@@ -3833,7 +3834,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       this.vx += Math.cos(this.heading + Math.PI * 0.5) * (6.5 * MOVE_SPEED_SCALE);
       this.vy += Math.sin(this.heading + Math.PI * 0.5) * (6.5 * MOVE_SPEED_SCALE);
       for (const other of centipedes) {
-        if (other === this || other.dead) continue;
+        if (other === this || other.dead || !rpgCanEngage(this,other)) continue;
         if (dist(this.x, this.y, other.x, other.y) < 185) {
           other.attackCooldown = Math.max(other.attackCooldown, 45);
         }
@@ -6555,7 +6556,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
         if (!nearestTarget) {
           for (const other of centipedes) {
-            if (other === c || other.dead || other.isBurrowed) continue;
+            if (other === c || other.dead || other.isBurrowed || !rpgCanEngage(c,other)) continue;
             const d = dist(c.x, c.y, other.x, other.y);
             if (d < minDist) {
               minDist = d;
@@ -7318,6 +7319,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       const a = living[i];
       for (let j = i + 1; j < living.length; j++) {
         const b = living[j];
+        if(!rpgCanEngage(a,b))continue;
 
         const inPounceOrGrapple = !!(a.mutualRoll || b.mutualRoll || a.backMountedOn || b.backMountedOn || (a.pounceState && a.pounceState.phase === "airborne") || (b.pounceState && b.pounceState.phase === "airborne"));
         if (inPounceOrGrapple) continue;
@@ -7427,6 +7429,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     }
 
     function checkSlashContact(attacker, target) {
+      if (!rpgCanEngage(attacker,target)) return;
       if (attacker.z > 12 || target.z > 12) return; // avoid air-to-ground mismatch
       if (attacker.attackAnim.hitIds.has(target.id)) return; // 1 clean hit per swing
 
@@ -10880,6 +10883,9 @@ const RPG_SPECS = [
 const RPG_KEY="centi-rpg-profile-v1";
 let rpgState={xp:0,level:1,skillPoints:0,zone:"crownfall",spec:null,talents:{},zoneKills:0,discoveredZones:["crownfall"],collectedResources:[],tutorialDone:false,loadoutChosen:false,loadout:"",campaignVersion:1};
 try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1){rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["crownfall"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone,loadoutChosen:!!saved.data?.loadoutChosen,loadout:saved.data?.loadout||""};if(saved.data?.campaignVersion!==1){rpgState.zone="crownfall";rpgState.tutorialDone=false;rpgState.loadoutChosen=false;rpgState.loadout="";rpgState.discoveredZones=[...new Set(["crownfall",...(rpgState.discoveredZones||[])])];rpgState.campaignVersion=1}}}catch(_){ }
+function rpgCanEngage(a,b){
+  return canRpgEngage(a,b,rpgState.zone);
+}
 let rpgLastKills=STATS.kills;
 
 let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialEnemy=null;
@@ -10986,7 +10992,7 @@ function rpgEnterZone(id,entrySide=null){
   const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,.60):{x:0,y:0};
   const start=id==="crownfall"?{x:-150,y:150}:entry;
   p.x=ARENA.cx+start.x;p.y=ARENA.cy+start.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;
-  p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;
+  p.rpgFaction="centipede-kingdom";p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;
   rpgState.zone=id;rpgState.zoneKills=0;
   const map=getRpgTunnelMap(zone,ARENA.squareHalf);
   const shouldSpawn=zone.id==="glassfen"||zone.id==="palegrave"||zone.id==="crownfall";

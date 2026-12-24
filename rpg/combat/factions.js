@@ -6,7 +6,7 @@
  * different or unassigned factions may fight.
  */
 export function canRpgEngage(a, b, zoneId) {
-  if (!a || !b || a === b || a.dead || b.dead) return false;
+  if (!a || !b || a === b || a.dead || b.dead || a.rpgProtected || b.rpgProtected) return false;
   if (zoneId === "crownfall") {
     const aInvader = a.rpgFaction === "grasshopper-dominion";
     const bInvader = b.rpgFaction === "grasshopper-dominion";

@@ -89,7 +89,7 @@ export function findRpgTunnelRoute(zone,start,goal,bodyRadius=18,halfExtent=1400
   const [x,y]=id.split(":").map(Number);
   points.push({x,y});
  }
- points.push(goalProjection.point,goal);
+ points.push(goalProjection.point,distance(goal,goalProjection.point)<=Math.max(8,goalProjection.limit-bodyRadius)?goal:goalProjection.point);
  const result=[];
  for(const point of points)if(!result.length||distance(result[result.length-1],point)>8)result.push({x:point.x,y:point.y});
  return result;

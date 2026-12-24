@@ -2921,7 +2921,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     getNearestEnemyDistance() {
       let minD = Infinity;
       for (const other of centipedes) {
-        if (other === this || other.dead || other.isBurrowed) continue;
+        if (other === this || other.dead || other.isBurrowed || !rpgCanEngage(this,other)) continue;
         const d = dist(this.x, this.y, other.x, other.y);
         if (d < minD) minD = d;
       }
@@ -3103,7 +3103,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
       let hitEnemy = false;
       for (const other of centipedes) {
-        if (other === this || other.dead) continue;
+        if (other === this || other.dead || !rpgCanEngage(this,other)) continue;
         if (dist(this.x, this.y, other.x, other.y) < 120) {
           other.currentHp -= 35 * DAMAGE_SCALE * this.getComboDamageBonus();
           other.health = Math.max(0, other.currentHp / other.maxHealth);
@@ -3171,7 +3171,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       this.triggerImpactWave(0, -Math.cos(this.heading), -Math.sin(this.heading), 1.8);
       let hitEnemy = false;
       for (const other of centipedes) {
-        if (other === this || other.dead || other.isBurrowed) continue;
+        if (other === this || other.dead || other.isBurrowed || !rpgCanEngage(this,other)) continue;
         const d = dist(this.x, this.y, other.x, other.y);
         if (d < 185 * rangeBoost && d > 1) {
           if (other.dashInvuln > 0) continue;
@@ -3220,7 +3220,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       const tail = this.segments[this.segments.length - 1];
       const reach = this.chargeBoost > 1.1 ? 136 : 112;
       for (const other of centipedes) {
-        if (other === this || other.dead || other.isBurrowed) continue;
+        if (other === this || other.dead || other.isBurrowed || !rpgCanEngage(this,other)) continue;
         if (this.attackAnim.hitIds.has(other.id)) continue;
         if (dist(tail.x, tail.y, other.x, other.y) < reach) {
           if (other.dashInvuln > 0) continue;
@@ -3761,7 +3761,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       // Auto-Feint if double-tapping while Dash is cooling, or if an enemy is actively winding up right next to us while Dash is cooling
       let enemyWindingUpNear = false;
       for (const other of centipedes) {
-        if (other === this || other.dead || other.isBurrowed) continue;
+        if (other === this || other.dead || other.isBurrowed || !rpgCanEngage(this,other)) continue;
         if (other.attackAnim.active && other.attackAnim.progress < 0.35 && dist(this.x, this.y, other.x, other.y) < 175) {
           enemyWindingUpNear = true;
           break;
@@ -3833,7 +3833,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       this.vx += Math.cos(this.heading + Math.PI * 0.5) * (6.5 * MOVE_SPEED_SCALE);
       this.vy += Math.sin(this.heading + Math.PI * 0.5) * (6.5 * MOVE_SPEED_SCALE);
       for (const other of centipedes) {
-        if (other === this || other.dead) continue;
+        if (other === this || other.dead || !rpgCanEngage(this,other)) continue;
         if (dist(this.x, this.y, other.x, other.y) < 185) {
           other.attackCooldown = Math.max(other.attackCooldown, 45);
         }
@@ -7318,6 +7318,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       const a = living[i];
       for (let j = i + 1; j < living.length; j++) {
         const b = living[j];
+        if(!rpgCanEngage(a,b))continue;
 
         const inPounceOrGrapple = !!(a.mutualRoll || b.mutualRoll || a.backMountedOn || b.backMountedOn || (a.pounceState && a.pounceState.phase === "airborne") || (b.pounceState && b.pounceState.phase === "airborne"));
         if (inPounceOrGrapple) continue;

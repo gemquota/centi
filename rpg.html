@@ -10886,8 +10886,10 @@ function rpgCanEngage(a,b){
   if(!a||!b||a===b||a.dead||b.dead)return false;
   const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);
   if(zone?.id==="crownfall"){
-    if(!rpgState.tutorialDone && !(a.rpgFaction==="grasshopper-dominion"||b.rpgFaction==="grasshopper-dominion"))return false;
-    if(a.isPlayer&&b.rpgFaction!=="grasshopper-dominion"||b.isPlayer&&a.rpgFaction!=="grasshopper-dominion")return false;
+    const aHopper=a.rpgFaction==="grasshopper-dominion";
+    const bHopper=b.rpgFaction==="grasshopper-dominion";
+    // In the royal heartland, only the invading grasshoppers are hostile.
+    return aHopper!==bHopper;
   }
   if(a.rpgFaction&&b.rpgFaction&&a.rpgFaction===b.rpgFaction)return false;
   return true;

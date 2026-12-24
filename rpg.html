@@ -9200,7 +9200,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     floorEdge.rotation.x=-Math.PI/2;floorEdge.position.y=-4;group.add(floorEdge);
 
     // 3D passage floors and shoulders use the exact 2D tunnel control points.
-    const corridorMat = new THREE.MeshStandardMaterial({color:profile.floor,roughness:.9});
+    const corridorColor = new THREE.Color(profile.floor).lerp(new THREE.Color(profile.edge),.24);
+    const corridorMat = new THREE.MeshStandardMaterial({color:corridorColor,roughness:.9});
     const wallMat = new THREE.MeshStandardMaterial({color:profile.edge,roughness:1});
     for (const path of map.paths) {
       const curve = new THREE.CatmullRomCurve3(path.points.map(v=>new THREE.Vector3(v.x,0,v.y)));
@@ -9210,11 +9211,12 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
         const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
         if(len<1)continue;
         const angle=-Math.atan2(dz,dx),midX=(a.x+b.x)*.5,midZ=(a.z+b.z)*.5,width=path.width;
+        const nx=-dz/len,nz=dx/len;
         const slab=new THREE.Mesh(new THREE.BoxGeometry(len+12,12,width),corridorMat);
         slab.position.set(midX,-1,midZ);slab.rotation.y=angle;group.add(slab);
         for(const side of [-1,1]) {
           const shoulder=new THREE.Mesh(new THREE.BoxGeometry(len+12,58,30),wallMat);
-          shoulder.position.set(midX,26,midZ+side*(width*.5+8));
+          shoulder.position.set(midX+nx*side*(width*.5+8),26,midZ+nz*side*(width*.5+8));
           shoulder.rotation.y=angle;shoulder.castShadow=true;group.add(shoulder);
         }
       }
@@ -9233,7 +9235,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       const angle=i/18*Math.PI*2,radius=ARENA.squareHalf*(1.18+(i%3)*.08),height=150+(i%4)*48;
       const spike=new THREE.Mesh(stalGeo,stalMat);
       spike.scale.set(44+(i%3)*12,height,44+(i%4)*9);
-      spike.position.set(Math.cos(angle)*radius,profile.ceiling*.24-height*.5,Math.sin(angle)*radius);
+      spike.position.set(Math.cos(angle)*radius,profile.ceiling*.38-height*.5,Math.sin(angle)*radius);
       spike.rotation.z=Math.PI;spike.castShadow=true;group.add(spike);
     }
 
@@ -9243,6 +9245,18 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     const crystalMat=new THREE.MeshStandardMaterial({color:profile.glow,emissive:profile.glow,emissiveIntensity:.16,roughness:.38,metalness:.12});
     const accentMat=new THREE.MeshStandardMaterial({color:profile.accent,emissive:profile.glow,emissiveIntensity:.1,roughness:.55});
     const waterMat=new THREE.MeshStandardMaterial({color:profile.water,roughness:.2,metalness:.24,transparent:true,opacity:.82});
+    const cacheMat=new THREE.MeshStandardMaterial({color:profile.glow,emissive:profile.glow,emissiveIntensity:.85,roughness:.28});
+    for(const poi of map.resources) {
+      if(rpgState.collectedResources.includes(poi.id))continue;
+      const cache=new THREE.Mesh(new THREE.OctahedronGeometry(poi.radius*.82,0),cacheMat);
+      cache.position.set(poi.x,poi.radius*.95,poi.y);cache.rotation.y=.35;group.add(cache);
+      const halo=new THREE.Mesh(new THREE.TorusGeometry(poi.radius*1.25,3,5,20),accentMat);
+      halo.position.set(poi.x,poi.radius*.65,poi.y);halo.rotation.x=Math.PI/2;group.add(halo);
+    }
+    const biomeLight=new THREE.PointLight(profile.glow,1.25,1350,2);
+    biomeLight.position.set(map.hub.x,220,map.hub.y);group.add(biomeLight);
+    threeScene.background = new THREE.Color(profile.fog);
+    threeScene.fog = new THREE.FogExp2(profile.fog,0.00013);
     let seed=zone.id.split("").reduce((n,c)=>((n*33+c.charCodeAt(0))>>>0),17);
     const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
     for(let i=0;i<12;i++) {
@@ -9295,14 +9309,14 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
     if (CONFIG.arenaType === "square" || CONFIG.arenaType === "deadsquare") {
       const sq = ARENA.squareHalf;
-      // Floor
-      const floorGeo = new THREE.PlaneGeometry(sq * 2, sq * 2);
-      const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-      floorMesh.rotation.x = -Math.PI / 2;
-      floorMesh.receiveShadow = true;
-      threeArenaGroup.add(floorMesh);
-
+      // The RPG cavern owns its floor; the inherited arena plane would cover
+      // the raised 3D passage floors and make the burrow geometry disappear.
       if (!isRpgWorld) {
+        const floorGeo = new THREE.PlaneGeometry(sq * 2, sq * 2);
+        const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.receiveShadow = true;
+        threeArenaGroup.add(floorMesh);
       // Tactical Grid overlay across 4x arena
       const gridDivs = Math.max(16, Math.round((sq * 2) / 140));
       const grid = new THREE.GridHelper(sq * 2, gridDivs, 0x2b6075, 0x183444);

@@ -1752,9 +1752,33 @@
 /* Final cascade override: tutorial dialogue must never extend past the viewport. */
 #rpg-tutorial{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:auto;transform:none;width:auto;max-width:390px;max-height:38dvh;overflow:auto;box-sizing:border-box}
 @media(max-width:768px){#rpg-tutorial{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));max-width:none;max-height:32dvh;padding:10px 12px}}
+
+/* Compact, configurable touch controls and a settings drawer. */
+#rpg-settings-trigger{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:90;width:42px;height:42px;border:1px solid #426273;border-radius:12px;background:rgba(7,18,27,.92);color:#d9f5ef;font-size:20px;box-shadow:0 4px 18px #0008}
+#rpg-settings{position:fixed;top:max(60px,calc(env(safe-area-inset-top) + 52px));right:max(10px,env(safe-area-inset-right));z-index:91;width:min(300px,calc(100vw - 20px));max-height:70dvh;overflow:auto;padding:14px;border:1px solid #426273;border-radius:14px;background:rgba(7,18,27,.97);color:#d9f5ef;box-shadow:0 12px 38px #000b;display:none}
+#rpg-settings.open{display:block}
+#rpg-settings h3{margin:0 0 10px;font:800 13px system-ui;letter-spacing:.08em;color:#38f2c7}
+#rpg-settings .setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #203947;font:12px system-ui}
+#rpg-settings input{accent-color:#38f2c7;width:19px;height:19px}
+#rpg-settings .setting-note{font:10px/1.45 system-ui;color:#91aab6;margin:8px 0 0}
+#touch-joystick-zone.controls-hidden,#action-pad.controls-hidden{display:none!important}
+#action-pad{width:188px;height:188px;right:8px;bottom:8px}
+#action-pad .action-btn{width:56px;height:56px}
+#touch-joystick-zone{width:38vw}
+@media(max-width:520px){#action-pad{width:164px;height:164px;right:4px;bottom:5px}#action-pad .action-btn{width:50px;height:50px}.joystick-base{width:116px;height:116px}}
+
 </style>
 </head>
 <body>
+<button id="rpg-settings-trigger" type="button" aria-label="Settings" title="Settings">⚙</button>
+<section id="rpg-settings" aria-label="Game settings">
+  <h3>FIELD SETTINGS</h3>
+  <label class="setting-row" for="setting-joystick"><span>Movement joystick</span><input id="setting-joystick" type="checkbox" checked></label>
+  <label class="setting-row" for="setting-combat"><span>Combat controls</span><input id="setting-combat" type="checkbox" checked></label>
+  <label class="setting-row" for="setting-control-hints"><span>Control hints</span><input id="setting-control-hints" type="checkbox" checked></label>
+  <p class="setting-note">Hide touch controls when using tap-to-walk or an external controller. Keyboard controls remain available.</p>
+</section>
+
 <div id="rpg-hud" aria-live="polite"><div class="rpg-head"><span>🦂 CENTI: WILDS</span><span id="rpg-level">LVL 1</span></div><div class="rpg-zone" id="rpg-zone-name">THE ROOTWILD · SAFE FRONTIER</div><div class="rpg-xp"><i id="rpg-xp-fill"></i></div><div class="rpg-meta"><span id="rpg-xp-label">0 / 100 XP</span><span id="rpg-points">0 talent points</span></div><div class="rpg-actions"><button id="rpg-world-btn">WORLD MAP</button><button id="rpg-skills-btn">SKILLS</button><button id="rpg-char-btn">EVOLUTION</button></div></div>
 <div class="rpg-toast" id="rpg-toast"></div>
 <div id="rpg-tutorial"><div class="eyebrow" id="rpg-tutorial-step">FIELD GUIDE · 01 / 05</div><h3 id="rpg-tutorial-title">Wake beneath the roots</h3><p id="rpg-tutorial-copy">Move through the tunnel.</p><div class="row"><button id="rpg-tutorial-next" disabled>Continue</button><button class="skip" id="rpg-tutorial-skip">Skip guide</button></div></div>
@@ -2663,7 +2687,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
   };
 
   // --- COMBAT & PHYSICS SCALING ---
-  const ARENA_SCALE = 4.0;        // 4x larger arena dimensions
+  const ARENA_SCALE = 5.2;        // Roomier RPG world scale; increases playable area by 30%
   const MOVE_SPEED_SCALE = 0.5;   // Half centipede movement speed
   const DAMAGE_SCALE = 0.5;       // Half centipede combat damage
   const ATTACK_SPEED_SCALE = 0.5; // Half attack animation speed (2x duration)
@@ -9091,14 +9115,15 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     const ty = player ? Math.max(0, player.z) * 0.28 : 0;
     const tz = player ? player.y - ARENA.cy : 0;
     const heading = player ? player.heading : 0;
-    const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.2 : 1;
-    const cameraDistance = 540 * portraitFactor;
+    const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.28 : 1;
+    const cameraDistance = 760 * portraitFactor;
+    const targetY = ty + 34;
 
-    threeControls.target.set(tx, ty, tz);
+    threeControls.target.set(tx, targetY, tz);
     _prevCamTarget3D.copy(threeControls.target);
     threeCamera.position.set(
       tx - Math.cos(heading) * cameraDistance,
-      ty + cameraDistance * 0.81,
+      targetY + cameraDistance * 0.56,
       tz - Math.sin(heading) * cameraDistance
     );
     threeControls.update();
@@ -9190,8 +9215,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     threeControls.rotateSpeed = 0.85;
     threeControls.minPolarAngle = 0.14;
     threeControls.maxPolarAngle = Math.PI / 2 - 0.06;
-    threeControls.minDistance = 140;
-    threeControls.maxDistance = 3800;
+    threeControls.minDistance = 180;
+    threeControls.maxDistance = 5200;
 
     threeArenaGroup = new THREE.Group();
     threeScene.add(threeArenaGroup);
@@ -10220,7 +10245,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     if (player && threeControls) {
       _camTarget3D.set(
         player.x - ARENA.cx,
-        Math.max(0, player.z) * 0.28,
+        Math.max(0, player.z) * 0.28 + 34,
         player.y - ARENA.cy
       );
       if (!threeCamInitialized) {
@@ -10247,6 +10272,28 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       threeRenderer.render(threeScene, threeCamera);
     }
   }
+
+
+  // Settings own the visibility of the inherited arena touch controls.
+  const settingsPanel = document.getElementById("rpg-settings");
+  const settingsTrigger = document.getElementById("rpg-settings-trigger");
+  const joystickToggle = document.getElementById("setting-joystick");
+  const combatToggle = document.getElementById("setting-combat");
+  const hintsToggle = document.getElementById("setting-control-hints");
+  const settingsJoystickZone = document.getElementById("touch-joystick-zone");
+  const actionPad = document.getElementById("action-pad");
+  const joystickHint = document.querySelector(".joystick-hint");
+  const applyTouchControlSettings = () => {
+    settingsJoystickZone?.classList.toggle("controls-hidden", !joystickToggle?.checked);
+    actionPad?.classList.toggle("controls-hidden", !combatToggle?.checked);
+    if (joystickHint) joystickHint.hidden = !hintsToggle?.checked;
+  };
+  settingsTrigger?.addEventListener("click", () => settingsPanel?.classList.toggle("open"));
+  document.addEventListener("pointerdown", event => {
+    if (settingsPanel?.classList.contains("open") && !settingsPanel.contains(event.target) && event.target !== settingsTrigger) settingsPanel.classList.remove("open");
+  });
+  [joystickToggle, combatToggle, hintsToggle].forEach(input => input?.addEventListener("change", applyTouchControlSettings));
+  applyTouchControlSettings();
 
   // --- VIEW MODE TOGGLE (2D / 3D) ---
   function toggleViewMode(mode = null) {

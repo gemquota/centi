@@ -9794,6 +9794,27 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     headMesh.userData.antL = antL;
     headMesh.userData.antR = antR;
 
+    // Grasshopper Dominion vanguard: enlarged jumping hind legs and wing cases.
+    // The articulated body remains the shared combat rig; these faction markers
+    // make the invading soldier read as an orthopteran rather than local wildlife.
+    if (c.rpgFaction === "grasshopper-dominion") {
+      const hopperMat = new THREE.MeshStandardMaterial({color:0x98713b,roughness:.48,metalness:.28});
+      const wingMat = new THREE.MeshStandardMaterial({color:0x52633b,roughness:.72,metalness:.08});
+      const wing = new THREE.Mesh(new THREE.SphereGeometry(c.headRadius*.9,9,7),wingMat);
+      wing.scale.set(.7,.36,1.25);wing.position.set(-c.headRadius*.45,-c.headRadius*.08,0);headMesh.add(wing);
+      const limb=(a,b,r)=>{
+        const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),delta=new THREE.Vector3().subVectors(vb,va);
+        const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.68,r,delta.length(),6),hopperMat);
+        mesh.position.copy(va).add(vb).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=true;headMesh.add(mesh);
+      };
+      for(const side of [-1,1]){
+        const z=side*c.headRadius*.62;
+        limb([-c.headRadius*.45,-2,z],[-c.headRadius*2.0,c.headRadius*.45,side*c.headRadius*1.9],c.headRadius*.22);
+        limb([-c.headRadius*2.0,c.headRadius*.45,side*c.headRadius*1.9],[-c.headRadius*3.25,-c.headRadius*.18,side*c.headRadius*1.2],c.headRadius*.15);
+        limb([c.headRadius*.1,-2,side*c.headRadius*.72],[c.headRadius*.55,-c.headRadius*.85,side*c.headRadius*1.05],c.headRadius*.11);
+      }
+    }
+
     // 3D Multi-Phase Bite Scythe Slash Arc
     const slashGroup = new THREE.Group();
     const slashOuterGeo = new THREE.RingGeometry(c.headRadius * 1.9, c.headRadius * 2.85, 24, 1, -0.75, 1.5);

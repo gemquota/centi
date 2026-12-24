@@ -20,6 +20,7 @@ test("manual joystick and keyboard input cancel autonomous route state",()=>{
 test("Moss is a friendly field-guide centipede and cannot engage the player faction",()=>{
  assert.match(html,/rpgAssistant\.rpgRole="field-guide"/);
  assert.match(html,/rpgAssistant\.rpgFaction="centipede-kingdom"/);
+ assert.match(html,/rpgAssistant\.rpgProtected=true/);
  assert.match(html,/rpgAssistant\.rpgAggroRadius=Infinity/);
  assert.match(html,/function rpgCanEngage\(a,b\)[\s\S]{0,90}canRpgEngage\(a,b,rpgState\.zone\)/);
 });

@@ -11016,7 +11016,9 @@ function rpgTutorialSpawnEnemy(){
  if(rpgTutorialEnemy&&!rpgTutorialEnemy.dead)return;
  const zone=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES.find(z=>z.id==="crownfall"),map=getRpgTunnelMap(zone,ARENA.squareHalf),route=map.paths.find(path=>path.gate)||map.paths[0];
  const point=route.points[Math.min(1,route.points.length-1)];
- const foe=new Centipede(nextId++,"Grasshopper Vanguard",ARENA.cx+point.x,ARENA.cy+point.y,10,{hue:42,size:1.08,attack:.92,defense:.88,speed:1.05,carnivory:.18,aggression:1.0});
+ const grasshopper=RPG_ARTHROPODS.grasshopper;
+ const foe=new Centipede(nextId++,grasshopper.name,ARENA.cx+point.x,ARENA.cy+point.y,grasshopper.segments,{...grasshopper,carnivory:.18});
+ applyRpgArthropodMorphology(foe,"grasshopper");
  foe.rpgFaction="grasshopper-dominion";foe.rpgRole="invasion-vanguard";foe.rpgPassive=true;foe.rpgAggroRadius=520;centipedes.push(foe);rpgTutorialEnemy=foe;
 }
 function rpgTutorialAdvance(){

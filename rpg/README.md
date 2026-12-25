@@ -13,6 +13,8 @@ The RPG is a centipede-kingdom campaign built on the original articulated fighti
 - Deterministic connected tunnel networks with wider, varied corridor profiles, bent routes, side alcoves, decorated walls and bioluminescent growths.
 - Head collision against tunnel walls; the articulated body follows naturally.
 - Persistent tunnel caches with XP and restorative effects.
+- Moss, a protected friendly centipede guide, with proximity interaction and route-aware walk-up dialogue.
+- A persistent Field Notes quest chain linking the guide, first tunnel cache and Rootwild gate; objective progress and rewards save with the RPG profile.
 - The first-launch prologue begins during the Grasshopper Dominion's breach of Crownfall Citadel. The player is a centipede royal defender, receives a royal shortblade and buckler from the quartermaster's aide, sees the fallen commander and learns movement, vaulting, sword attacks, guarding, dash and special techniques during the retreat.
 - Combat density is intentionally low outside the invasion. Crownfall has a single vanguard encounter; frontier regions use territorial creatures rather than constant enemy swarms.
 - Creatures remain passive outside their detection radius and engage only when the player approaches.
@@ -25,7 +27,7 @@ Register a zone in `zones/registry.js`. Its exits define which tunnel routes are
 
 - 3D mode builds a biome-specific underground cavern shell, broad connected passage floors, low passage walls, chambers, stalactites, biome landmarks and visible gates from the same deterministic tunnel map used by 2D collision.
 - Region transitions still load separate bounded maps rather than stream one seamless world.
-- The expanded eight-step field guide teaches movement, vaulting, attack, guard, dash, special actions, resource gathering and one isolated fight. It is still not a quest journal or narrative campaign.
+- The expanded eight-step Crownfall field guide teaches movement, vaulting, attack, guard, dash, special actions and the invasion encounter. Moss's three-step Field Notes chain adds an initial exploration quest loop, but is not yet a full narrative campaign.
 - The opening now establishes the royal court, quartermaster's aide, fallen commander and Grasshopper invasion. Full settlements, dialogue-driven NPC schedules, equipment progression, crafting, boss dungeons and a complete quest journal remain future campaign work.
 - Runtime performance still needs extended playtesting on the target Android device. Automated tests do not prove long-session stability.
 

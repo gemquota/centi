@@ -8809,19 +8809,44 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       ctx.restore();
     }
 
-    // Arthropod body-plan perturbations: dorsal elytra, pronotum and raptorial forelimbs.
+    // Species silhouettes sit on the shared articulated solver, not on a fake
+    // centipede skin. Compact insect bodies, elytra, raptorial arms and spider abdomen.
     if(c.rpgMorphology){
+      const form=c.rpgMorphology.headForm,accent=`hsl(${c.traits.hue},58%,72%)`;
+      if(form==="scarab"||form==="roach"){
+        const thorax=c.segments[Math.min(c.segments.length-1,1)],abdomen=c.segments[Math.min(c.segments.length-1,Math.floor(c.segments.length*.58))];
+        if(abdomen){
+          ctx.save();ctx.translate(abdomen.x,abdomen.y);ctx.rotate(abdomen.angle);
+          ctx.fillStyle=form==="scarab"?"rgba(16,70,82,.94)":"rgba(77,51,30,.88)";ctx.strokeStyle=accent;ctx.lineWidth=2.5;
+          ctx.beginPath();ctx.ellipse(-abdomen.r*.12,0,abdomen.r*2.45,abdomen.r*1.55,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+          ctx.beginPath();ctx.moveTo(-abdomen.r*1.9,0);ctx.lineTo(abdomen.r*2.05,0);ctx.stroke();
+          if(form==="scarab"){ctx.beginPath();ctx.ellipse(0,0,abdomen.r*1.72,abdomen.r*1.08,0,Math.PI,Math.PI*2);ctx.stroke();}
+          ctx.restore();
+        }
+        if(thorax){ctx.save();ctx.translate(thorax.x,thorax.y);ctx.rotate(thorax.angle);ctx.fillStyle=form==="scarab"?"#34717a":"#75543a";ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,thorax.r*1.45,thorax.r*1.1,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();}
+      }
+      if(form==="weaver"){
+        const abdomen=c.segments[c.segments.length-1];
+        if(abdomen){
+          ctx.save();ctx.translate(abdomen.x,abdomen.y);ctx.rotate(abdomen.angle);
+          ctx.fillStyle="#4d365e";ctx.strokeStyle="#d2a8f2";ctx.lineWidth=3;
+          ctx.beginPath();ctx.ellipse(-abdomen.r*.25,0,abdomen.r*2.35,abdomen.r*1.65,-.08,0,Math.PI*2);ctx.fill();ctx.stroke();
+          ctx.fillStyle="rgba(231,210,255,.65)";ctx.beginPath();ctx.ellipse(-abdomen.r*.5,-abdomen.r*.25,abdomen.r*.65,abdomen.r*.35,-.2,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle="#e8d7ff";for(const side of [-1,1]){ctx.beginPath();ctx.arc(-abdomen.r*2.05,side*abdomen.r*.22,Math.max(2,abdomen.r*.12),0,Math.PI*2);ctx.fill();}
+          ctx.restore();
+        }
+        ctx.save();ctx.translate(c.x,c.y-headElev*.42);ctx.rotate(c.heading);ctx.fillStyle="#80619a";ctx.strokeStyle="#e2c7ff";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(c.headRadius*.25,0,c.headRadius*1.15,c.headRadius*.9,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+      }
       ctx.save();ctx.translate(c.x,c.y-headElev*.42);ctx.rotate(c.heading);
-      if(c.rpgMorphology.headForm==="scarab"||c.rpgMorphology.headForm==="roach"){
-        ctx.fillStyle=c.rpgMorphology.headForm==="scarab"?"rgba(14,58,72,.72)":"rgba(72,48,28,.58)";ctx.strokeStyle=`hsl(${c.traits.hue},55%,72%)`;ctx.lineWidth=2;
-        ctx.beginPath();ctx.ellipse(-c.headRadius*.35,0,c.headRadius*1.35,c.headRadius*.9,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-        ctx.beginPath();ctx.moveTo(-c.headRadius*.35,-c.headRadius*.86);ctx.lineTo(-c.headRadius*.35,c.headRadius*.86);ctx.stroke();
+      if(form==="mantis"){
+        ctx.strokeStyle=accent;ctx.lineWidth=Math.max(4,c.headRadius*.25);ctx.lineCap="round";
+        for(const side of [-1,1]){
+          ctx.beginPath();ctx.moveTo(c.headRadius*.45,side*c.headRadius*.48);ctx.lineTo(c.headRadius*1.25,side*c.headRadius*1.5);ctx.lineTo(c.headRadius*2.0,side*c.headRadius*.58);ctx.stroke();
+          ctx.lineWidth=Math.max(2,c.headRadius*.12);ctx.beginPath();ctx.moveTo(c.headRadius*1.68,side*c.headRadius*.75);ctx.lineTo(c.headRadius*2.05,side*c.headRadius*.48);ctx.stroke();
+        }
+        ctx.fillStyle="#d7efaa";ctx.beginPath();ctx.ellipse(c.headRadius*.15,0,c.headRadius*.95,c.headRadius*.55,0,0,Math.PI*2);ctx.fill();
       }
-      if(c.rpgMorphology.headForm==="mantis"){
-        ctx.strokeStyle=`hsl(${c.traits.hue},65%,66%)`;ctx.lineWidth=Math.max(3,c.headRadius*.22);ctx.lineCap="round";
-        for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(c.headRadius*.35,side*c.headRadius*.55);ctx.lineTo(c.headRadius*1.2,side*c.headRadius*1.5);ctx.lineTo(c.headRadius*1.8,side*c.headRadius*.62);ctx.stroke();ctx.beginPath();ctx.moveTo(c.headRadius*1.8,side*c.headRadius*.62);ctx.lineTo(c.headRadius*1.5,side*c.headRadius*.95);ctx.stroke();}
-      }
-      if(c.rpgMorphology.headForm==="hopper"){
+      if(form==="hopper"){
         ctx.strokeStyle="#d6b34c";ctx.lineWidth=Math.max(3,c.headRadius*.2);ctx.beginPath();ctx.moveTo(-c.headRadius*.2,c.headRadius*.6);ctx.lineTo(-c.headRadius*1.2,c.headRadius*1.8);ctx.lineTo(-c.headRadius*2.1,c.headRadius*1.6);ctx.moveTo(-c.headRadius*.2,-c.headRadius*.6);ctx.lineTo(-c.headRadius*1.2,-c.headRadius*1.8);ctx.lineTo(-c.headRadius*2.1,-c.headRadius*1.6);ctx.stroke();
       }
       ctx.restore();
@@ -11149,9 +11174,8 @@ function rpgEnterZone(id,entrySide=null){
   const shouldSpawn=zone.id!=="crownfall";
   if(shouldSpawn){
     const spawnSpecs=zone.id==="palaceward"?["scarab","mantis","roach","spider"]:zone.id==="glassfen"?["spider","roach","mantis"]:zone.id==="ironhollow"?["scarab","scarab","mantis"]:zone.id==="palegrave"?["spider","scarab","mantis"]:["roach","mantis","scarab"];
-    const spawnPoints=map.paths.filter(path=>path.gate||path.ring).flatMap(path=>path.points).filter((point,index)=>index%Math.max(1,Math.floor(map.paths.filter(path=>path.gate||path.ring).flatMap(path=>path.points).length/spawnSpecs.length))===0);
     spawnSpecs.forEach((speciesId,index)=>{
-      const form=RPG_ARTHROPODS[speciesId],point=spawnPoints[index]||{x:(index-1)*260,y:360};
+      const form=RPG_ARTHROPODS[speciesId],point=map.spawns?.[speciesId]||{x:(index-1)*260,y:360};
       const foe=new Centipede(nextId++,form.name,ARENA.cx+point.x,ARENA.cy+point.y,form.segments,{...form});
       applyRpgArthropodMorphology(foe,speciesId);
       foe.rpgFaction="arthropod-wild";foe.rpgRole="wild-arthropod";foe.rpgPassive=true;foe.rpgAggroRadius=zone.id==="palaceward"?620:420;centipedes.push(foe);
@@ -11210,7 +11234,7 @@ function rpgDrawBiome(){
     minX:camera2D.x-ARENA.cx-viewW*.65,minY:camera2D.y-ARENA.cy-viewH*.65,
     maxX:camera2D.x-ARENA.cx+viewW*.65,maxY:camera2D.y-ARENA.cy+viewH*.65
   },rpgState.collectedResources);
-  if(zone.id==="crownfall"){ctx2D.save();ctx2D.scale(2.1,2.1);rpgDrawCrownfallSetpiece();ctx2D.restore();}
+  if(zone.id==="crownfall"){ctx2D.save();rpgDrawCrownfallSetpiece();ctx2D.restore();}
   ctx2D.restore();
 }
 document.getElementById("rpg-world-btn").addEventListener("click",()=>{rpgRenderZones();rpgOpen("rpg-world-panel")});document.getElementById("rpg-skills-btn").addEventListener("click",()=>{rpgRenderTalents();rpgOpen("rpg-skills-panel")});document.getElementById("rpg-char-btn").addEventListener("click",()=>{rpgRenderSpecs();rpgOpen("rpg-char-panel")});document.querySelectorAll("[data-rpg-close]").forEach(b=>b.addEventListener("click",()=>b.closest(".rpg-panel")?.classList.remove("open")));

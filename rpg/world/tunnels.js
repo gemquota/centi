@@ -9,7 +9,7 @@ const SIDE = { east:[1,0], west:[-1,0], north:[0,-1], south:[0,1] };
 function buildMap(zone, halfExtent) {
   const scale = halfExtent / 1400;
   const detailScale = Math.min(1.25, scale);
-  const hub = { x:0, y:zone.id==="palaceward"?-halfExtent*.48:0, radius:(zone.id==="crownfall"?396*scale:zone.id==="palaceward"?520*detailScale:228*detailScale), name:zone.id==="crownfall"?"Inner Wall Refuge":zone.id==="palaceward"?"Outer Ward":"Heart Chamber" };
+  const hub = { x:0, y:zone.id==="palaceward"?-halfExtent*.56:0, radius:(zone.id==="crownfall"?396*scale:zone.id==="palaceward"?220*detailScale:228*detailScale), name:zone.id==="crownfall"?"Inner Wall Refuge":zone.id==="palaceward"?"Outer Ward":"Heart Chamber" };
   const paths = [];
   const chambers = [hub];
   const resources = [];
@@ -22,19 +22,20 @@ function buildMap(zone, halfExtent) {
   }[zone.id] || {floor:"#172d27",wall:"#091711",edge:"#527b57",glow:"#8bdc91",accent:"#b6d88b"};
 
   if(zone.id==="palaceward"){
-    const ring=halfExtent*.48, ringPoints=[];
-    for(let i=0;i<=16;i++){const a=-Math.PI/2+i*Math.PI*2/16;ringPoints.push({x:Math.cos(a)*ring,y:Math.sin(a)*ring});}
-    paths.push({id:"palaceward:outer-wall-walk",points:ringPoints,width:420*detailScale,ring:true});
-    const north={x:0,y:-halfExtent*.38},south={x:0,y:halfExtent*.58};
-    paths.push({id:"palaceward:inner-gate",points:[hub,{x:halfExtent*.06,y:-halfExtent*.43},north],width:360*detailScale,gate:"north"});
-    paths.push({id:"palaceward:outer-breach",points:[hub,{x:halfExtent*.18,y:-halfExtent*.12},{x:halfExtent*.10,y:ring*.88},south],width:390*detailScale,gate:"south"});
-    for(const [i,a] of [-2.25,-.85,.35,1.95].entries()){
+    // A genuinely traversable annular district between the palace walls.
+    const innerRadius=halfExtent*.34, outerRadius=halfExtent*.78, ring=(innerRadius+outerRadius)*.5, ringPoints=[];
+    for(let i=0;i<=32;i++){const a=-Math.PI/2+i*Math.PI*2/32;ringPoints.push({x:Math.cos(a)*ring,y:Math.sin(a)*ring});}
+    paths.push({id:"palaceward:ward-circuit",points:ringPoints,width:(outerRadius-innerRadius)*.78,ring:true});
+    const north={x:0,y:-innerRadius},south={x:0,y:outerRadius};
+    paths.push({id:"palaceward:inner-gate",points:[hub,{x:-halfExtent*.08,y:-halfExtent*.50},north],width:360*detailScale,gate:"north"});
+    paths.push({id:"palaceward:outer-breach",points:[{x:0,y:ring},{x:halfExtent*.22,y:ring*.78},{x:halfExtent*.18,y:outerRadius*.92},south],width:390*detailScale,gate:"south"});
+    for(const [i,a] of [-2.35,-.85,.55,2.05].entries()){
       const x=Math.cos(a)*ring,y=Math.sin(a)*ring;
-      chambers.push({x,y,radius:(250+(i%2)*60)*detailScale,name:["Collapsed Gallery","Mason's Court","Broken Aviary","The Old Muster"][i]});
+      chambers.push({x,y,radius:(178+(i%2)*24)*detailScale,name:["Collapsed Gallery","Mason's Court","Broken Aviary","The Old Muster"][i]});
       resources.push({id:"palaceward:cache:"+i,x:x+35*scale,y:y-22*scale,radius:24*detailScale,kind:["relic","ore","shard","root"][i],poi:true});
     }
-    resources.push({id:"palaceward:wall-cache",x:ring*.35,y:-ring*.25,radius:26*detailScale,kind:"relic",poi:true});
-    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),defensiveRings:Object.freeze([{radius:ring*.78,width:42*scale,kind:"inner"},{radius:ring*1.18,width:64*scale,kind:"outer"}])});
+    resources.push({id:"palaceward:wall-cache",x:ring*.22,y:-ring*.34,radius:26*detailScale,kind:"relic",poi:true});
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),walkableRegions:Object.freeze([{kind:"annulus",innerRadius,outerRadius,center:Object.freeze({x:0,y:0})}]),defensiveRings:Object.freeze([{radius:innerRadius,width:64*scale,kind:"inner"},{radius:outerRadius,width:78*scale,kind:"outer"}])});
   }
   for (const [index, exit] of (zone.exits || []).entries()) {
     const [dx,dy] = SIDE[exit.side] || [1,0];
@@ -79,6 +80,10 @@ export function resolveRpgTunnelPosition(zone,x,y,bodyRadius=18,halfExtent=1400)
     const dx=x-chamber.x,dy=y-chamber.y,d=Math.hypot(dx,dy),limit=chamber.radius-bodyRadius;
     if(d<=limit)return {x,y,collided:false};
   }
+  for(const region of map.walkableRegions||[])if(region.kind==="annulus"){
+    const d=Math.hypot(x-region.center.x,y-region.center.y);
+    if(d>=region.innerRadius+bodyRadius&&d<=region.outerRadius-bodyRadius)return {x,y,collided:false};
+  }
   let best=null;
   for(const path of map.paths) for(let i=0;i<path.points.length-1;i++) {
     const candidate=closestOnSegment(x,y,path.points[i],path.points[i+1]);
@@ -101,6 +106,12 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
   ctx.save();
   ctx.fillStyle=p.wall;
   ctx.fillRect(-halfExtent,-halfExtent,halfExtent*2,halfExtent*2);
+  for(const region of map.walkableRegions||[])if(region.kind==="annulus"){
+    ctx.beginPath();ctx.arc(region.center.x,region.center.y,region.outerRadius,0,Math.PI*2);ctx.arc(region.center.x,region.center.y,region.innerRadius,0,Math.PI*2,true);
+    ctx.fillStyle="#49443b";ctx.globalAlpha=.92;ctx.fill("evenodd");ctx.globalAlpha=1;
+    ctx.strokeStyle=p.edge;ctx.lineWidth=8;ctx.beginPath();ctx.arc(region.center.x,region.center.y,region.innerRadius,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(region.center.x,region.center.y,region.outerRadius,0,Math.PI*2);ctx.stroke();
+  }
   // Carved tunnel walls and floors, drawn as connected rounded strokes.
   for(const path of map.paths) {
     const xs=path.points.map(v=>v.x),ys=path.points.map(v=>v.y);

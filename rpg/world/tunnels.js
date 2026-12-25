@@ -28,7 +28,7 @@ function buildMap(zone, halfExtent) {
     paths.push({id:"palaceward:ward-circuit",points:ringPoints,width:(outerRadius-innerRadius)*.78,ring:true});
     const north={x:0,y:-innerRadius},south={x:0,y:outerRadius};
     paths.push({id:"palaceward:inner-gate",points:[hub,{x:-halfExtent*.08,y:-halfExtent*.50},north],width:360*detailScale,gate:"north"});
-    paths.push({id:"palaceward:outer-breach",points:[hub,{x:halfExtent*.12,y:-halfExtent*.18},{x:halfExtent*.10,y:halfExtent*.36},south],width:390*detailScale,gate:"south"});
+    paths.push({id:"palaceward:outer-breach",points:[{x:0,y:ring},{x:halfExtent*.22,y:ring*.78},{x:halfExtent*.18,y:outerRadius*.92},south],width:390*detailScale,gate:"south"});
     for(const [i,a] of [-2.35,-.85,.55,2.05].entries()){
       const x=Math.cos(a)*ring,y=Math.sin(a)*ring;
       chambers.push({x,y,radius:(178+(i%2)*24)*detailScale,name:["Collapsed Gallery","Mason's Court","Broken Aviary","The Old Muster"][i]});

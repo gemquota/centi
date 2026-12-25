@@ -9311,6 +9311,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
         const nx=-dz/len,nz=dx/len;
         const slab=new THREE.Mesh(new THREE.BoxGeometry(len+12,12,width),corridorMat);
         slab.position.set(midX,-1,midZ);slab.rotation.y=angle;group.add(slab);
+        if(path.ring)continue;
         for(const side of [-1,1]) {
           const shoulder=new THREE.Mesh(new THREE.BoxGeometry(len+12,58,30),wallMat);
           shoulder.position.set(midX+nx*side*(width*.5+8),26,midZ+nz*side*(width*.5+8));

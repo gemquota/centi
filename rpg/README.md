@@ -9,8 +9,10 @@ The RPG is a centipede-kingdom campaign built on the original articulated fighti
 - Existing articulated centipede combat and touch controls retained, including prominent jump/vault, primary attack, special, guard and dash actions.
 - Persistent XP, level progression, talent points and local profile saves.
 - Reaver, Bastion and Wraith specialisations with Predator, Warden and Stalker talent branches.
-- Four modular regions with level-gated exits.
-- Deterministic connected tunnel networks with wider, varied corridor profiles, bent routes, side alcoves, decorated walls and bioluminescent growths.
+- Six modular regions with level-gated exits and a connected regional route graph.
+- Hand-authored Crownfall and Outer Ward layouts: a four-times refuge chamber, a long breached inner-wall tunnel, and a broad annular district between two broken ramparts with six named quarters, connected routes, ruins, caches and explicit encounter locations.
+- A live World Map panel that renders walkable spaces, gates, caches, ruins, player position and nearby fauna from the same map data used by traversal and collision.
+- Five arthropod body plans (grasshopper, scarab, mantis, roach and spider) perturb the shared articulated movement/combat rig with compact segment profiles, species-specific leg counts, elytra, raptorial forelimbs and spider abdomen details.
 - Head collision against tunnel walls; the articulated body follows naturally.
 - Persistent tunnel caches with XP and restorative effects.
 - The first-launch prologue begins during the Grasshopper Dominion's breach of Crownfall Citadel. The player is a centipede royal defender, receives a royal shortblade and buckler from the quartermaster's aide, sees the fallen commander and learns movement, vaulting, sword attacks, guarding, dash and special techniques during the retreat.

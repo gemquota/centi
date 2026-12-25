@@ -9136,7 +9136,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     const tz = player ? player.y - ARENA.cy : 0;
     const heading = player ? player.heading : 0;
     const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.28 : 1;
-    const cameraDistance = 760 * portraitFactor;
+    const cameraDistance = 1400 * portraitFactor;
     const targetY = ty + 34;
 
     threeControls.target.set(tx, targetY, tz);
@@ -9236,7 +9236,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     threeControls.minPolarAngle = 0.14;
     threeControls.maxPolarAngle = Math.PI / 2 - 0.06;
     threeControls.minDistance = 180;
-    threeControls.maxDistance = 5200;
+    threeControls.maxDistance = 9000;
 
     threeArenaGroup = new THREE.Group();
     threeScene.add(threeArenaGroup);
@@ -11118,7 +11118,7 @@ function rpgEnterZone(id,entrySide=null){
   const p=centipedes.find(c=>c.isPlayer);if(!p){rpgToast("Player organism unavailable");return}
   for(const c of centipedes){if(c!==p){c.dead=true;c.releaseBackMount?.(false)}}
   centipedes=[p];meatChunks=[];fruitPods=[];
-  const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,.60):{x:0,y:0};
+  const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,id==="palaceward"?.48:.60):{x:0,y:0};
   const start=id==="crownfall"?{x:0,y:0}:entry;
   p.x=ARENA.cx+start.x;p.y=ARENA.cy+start.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;
   p.rpgFaction="centipede-kingdom";p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;

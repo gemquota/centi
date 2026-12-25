@@ -9,7 +9,7 @@ const SIDE = { east:[1,0], west:[-1,0], north:[0,-1], south:[0,1] };
 function buildMap(zone, halfExtent) {
   const scale = halfExtent / 1400;
   const detailScale = Math.min(1.25, scale);
-  const hub = { x:0, y:0, radius:(zone.id==="crownfall"?396*scale:zone.id==="palaceward"?520*detailScale:228*detailScale), name:zone.id==="crownfall"?"Inner Wall Refuge":zone.id==="palaceward"?"Outer Ward":"Heart Chamber" };
+  const hub = { x:0, y:zone.id==="palaceward"?-halfExtent*.48:0, radius:(zone.id==="crownfall"?396*scale:zone.id==="palaceward"?520*detailScale:228*detailScale), name:zone.id==="crownfall"?"Inner Wall Refuge":zone.id==="palaceward"?"Outer Ward":"Heart Chamber" };
   const paths = [];
   const chambers = [hub];
   const resources = [];
@@ -25,11 +25,11 @@ function buildMap(zone, halfExtent) {
     const ring=halfExtent*.48, ringPoints=[];
     for(let i=0;i<=16;i++){const a=-Math.PI/2+i*Math.PI*2/16;ringPoints.push({x:Math.cos(a)*ring,y:Math.sin(a)*ring});}
     paths.push({id:"palaceward:outer-wall-walk",points:ringPoints,width:420*detailScale,ring:true});
-    const north={x:0,y:-halfExtent*.90},south={x:0,y:halfExtent*.90};
-    paths.push({id:"palaceward:inner-gate",points:[hub,{x:-halfExtent*.12,y:-halfExtent*.18},{x:0,y:-ring},north],width:360*detailScale,gate:"north"});
-    paths.push({id:"palaceward:outer-breach",points:[hub,{x:halfExtent*.16,y:halfExtent*.20},{x:0,y:ring},south],width:390*detailScale,gate:"south"});
+    const north={x:0,y:-halfExtent*.38},south={x:0,y:halfExtent*.58};
+    paths.push({id:"palaceward:inner-gate",points:[hub,{x:halfExtent*.06,y:-halfExtent*.43},north],width:360*detailScale,gate:"north"});
+    paths.push({id:"palaceward:outer-breach",points:[hub,{x:halfExtent*.18,y:-halfExtent*.12},{x:halfExtent*.10,y:ring*.88},south],width:390*detailScale,gate:"south"});
     for(const [i,a] of [-2.25,-.85,.35,1.95].entries()){
-      const x=Math.cos(a)*ring*.76,y=Math.sin(a)*ring*.76;
+      const x=Math.cos(a)*ring,y=Math.sin(a)*ring;
       chambers.push({x,y,radius:(250+(i%2)*60)*detailScale,name:["Collapsed Gallery","Mason's Court","Broken Aviary","The Old Muster"][i]});
       resources.push({id:"palaceward:cache:"+i,x:x+35*scale,y:y-22*scale,radius:24*detailScale,kind:["relic","ore","shard","root"][i],poi:true});
     }

@@ -44,13 +44,13 @@ function buildMap(zone, halfExtent) {
   }
   if(zone.id==="palaceward"){
     // A bespoke district map, not a procedural spoke pattern: two broken
-    // concentric ramparts enclose a broad ward with four named quarters.
+    // concentric ramparts enclose a broad ward with six named quarters.
     const innerRadius=halfExtent*.34,outerRadius=halfExtent*.78,ring=(innerRadius+outerRadius)*.5;
     const ringPoints=[];
     for(let i=0;i<=64;i++){const a=-Math.PI/2+i*Math.PI*2/64;ringPoints.push({x:Math.cos(a)*ring,y:Math.sin(a)*ring});}
     paths.push({id:"palaceward:processional-circuit",points:ringPoints,width:176*detailScale,ring:true});
     const north={x:0,y:-innerRadius},south={x:0,y:outerRadius};
-    const hub={x:0,y:-halfExtent*.42,radius:132*detailScale,name:"Inner Gate Vestibule"};
+    const hub={x:0,y:-halfExtent*.42,radius:112*detailScale,name:"Inner Gate Vestibule"};
     chambers[0]=hub;
     paths.push({id:"palaceward:inner-gate",points:[hub,{x:0,y:-halfExtent*.42},north],width:310*detailScale,gate:"north"});
     paths.push({id:"palaceward:outer-breach",points:[{x:0,y:ring},{x:halfExtent*.16,y:ring*.78},{x:halfExtent*.12,y:outerRadius*.92},south],width:330*detailScale,gate:"south"});
@@ -83,7 +83,7 @@ function buildMap(zone, halfExtent) {
       roach:Object.freeze({x:-760*scale,y:180*scale}),
       spider:Object.freeze({x:-500*scale,y:620*scale})
     });
-    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),walkableRegions:Object.freeze([{kind:"annulus",innerRadius,outerRadius,center:Object.freeze({x:0,y:0})}]),defensiveRings:Object.freeze([{radius:innerRadius,width:64*scale,kind:"inner",gates:["north"]},{radius:outerRadius,width:78*scale,kind:"outer",gates:["south"]}]),obstacles:Object.freeze(obstacles.map(Object.freeze)),spawns});
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),walkableRegions:Object.freeze([{kind:"annulus",innerRadius:innerRadius+32*scale,outerRadius:outerRadius-39*scale,center:Object.freeze({x:0,y:0})}]),defensiveRings:Object.freeze([{radius:innerRadius,width:64*scale,kind:"inner",gates:["north"]},{radius:outerRadius,width:78*scale,kind:"outer",gates:["south"]}]),obstacles:Object.freeze(obstacles.map(Object.freeze)),spawns});
   }
   for (const [index, exit] of (zone.exits || []).entries()) {
     const [dx,dy] = SIDE[exit.side] || [1,0];

@@ -55,12 +55,12 @@ function buildMap(zone, halfExtent) {
     paths.push({id:"palaceward:inner-gate",points:[hub,{x:0,y:-halfExtent*.42},north],width:310*detailScale,gate:"north"});
     paths.push({id:"palaceward:outer-breach",points:[{x:0,y:ring},{x:halfExtent*.16,y:ring*.78},{x:halfExtent*.12,y:outerRadius*.92},south],width:330*detailScale,gate:"south"});
     const quarters=[
-      {id:"aviary",name:"Broken Aviary",x:0,y:-ring,radius:190},
-      {id:"mason",name:"Mason's Court",x:ring,y:0,radius:202},
-      {id:"muster",name:"The Old Muster",x:0,y:ring,radius:218},
-      {id:"barracks",name:"West Barracks",x:-ring,y:0,radius:204},
-      {id:"gallery",name:"Collapsed Gallery",x:-ring*.70,y:-ring*.70,radius:164},
-      {id:"cistern",name:"Dry Cistern",x:ring*.70,y:ring*.70,radius:172}
+      {id:"aviary",name:"Broken Aviary",x:0,y:-ring*.86,radius:190},
+      {id:"mason",name:"Mason's Court",x:ring*.86,y:0,radius:202},
+      {id:"muster",name:"The Old Muster",x:0,y:ring*.86,radius:218},
+      {id:"barracks",name:"West Barracks",x:-ring*.86,y:0,radius:204},
+      {id:"gallery",name:"Collapsed Gallery",x:-ring*.61,y:-ring*.61,radius:164},
+      {id:"cistern",name:"Dry Cistern",x:ring*.61,y:ring*.61,radius:172}
     ];
     for(const [i,q] of quarters.entries()){
       const chamber={x:q.x,y:q.y,radius:q.radius*detailScale,name:q.name};
@@ -194,8 +194,8 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
   if(map.defensiveRings){for(const wall of map.defensiveRings){
     const gap=.20,gates=wall.gates||[],segments=[];
     if(gates.includes("north")&&gates.includes("south"))segments.push([-Math.PI/2+gap,Math.PI/2-gap],[Math.PI/2+gap,Math.PI*1.5-gap]);
-    else if(gates.includes("north"))segments.push([Math.PI/2+gap,Math.PI*2.5-gap]);
-    else if(gates.includes("south"))segments.push([-Math.PI/2+gap,Math.PI*1.5-gap]);
+    else if(gates.includes("north"))segments.push([-Math.PI/2+gap,Math.PI*1.5-gap]);
+    else if(gates.includes("south"))segments.push([Math.PI/2+gap,Math.PI*2.5-gap]);
     else segments.push([0,Math.PI*2]);
     for(const [start,end] of segments){
       ctx.globalAlpha=.94;ctx.strokeStyle=wall.kind==="inner"?"#b19a76":"#786c58";ctx.lineWidth=wall.width;ctx.setLineDash(wall.kind==="inner"?[42,18]:[70,22]);ctx.beginPath();ctx.arc(0,0,wall.radius,start,end);ctx.stroke();ctx.setLineDash([]);

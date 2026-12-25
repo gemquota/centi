@@ -124,6 +124,10 @@ function closestOnSegment(x,y,a,b) {
 
 export function resolveRpgTunnelPosition(zone,x,y,bodyRadius=18,halfExtent=1400) {
   const map=getRpgTunnelMap(zone,halfExtent);
+  for(const obstacle of map.obstacles||[]){
+    const dx=x-obstacle.x,dy=y-obstacle.y,d=Math.hypot(dx,dy),limit=obstacle.radius+bodyRadius;
+    if(d<limit){const nx=d>1e-6?dx/d:1,ny=d>1e-6?dy/d:0;return{x:obstacle.x+nx*(limit+1),y:obstacle.y+ny*(limit+1),collided:true};}
+  }
   for(const chamber of map.chambers) {
     const dx=x-chamber.x,dy=y-chamber.y,d=Math.hypot(dx,dy),limit=chamber.radius-bodyRadius;
     if(d<=limit)return {x,y,collided:false};
@@ -187,7 +191,23 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
       }
     }
   }
-  if(map.defensiveRings){for(const wall of map.defensiveRings){ctx.globalAlpha=.94;ctx.strokeStyle=wall.kind==="inner"?"#9a8668":"#786c58";ctx.lineWidth=wall.width;ctx.setLineDash(wall.kind==="inner"?[42,18]:[70,22]);ctx.beginPath();ctx.arc(0,0,wall.radius,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=.3;ctx.strokeStyle="#d8c5a0";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,wall.radius,0,Math.PI*2);ctx.stroke();}}
+  if(map.defensiveRings){for(const wall of map.defensiveRings){
+    const gap=.20,gates=wall.gates||[],segments=[];
+    if(gates.includes("north")&&gates.includes("south"))segments.push([-Math.PI/2+gap,Math.PI/2-gap],[Math.PI/2+gap,Math.PI*1.5-gap]);
+    else if(gates.includes("north"))segments.push([Math.PI/2+gap,Math.PI*2.5-gap]);
+    else if(gates.includes("south"))segments.push([-Math.PI/2+gap,Math.PI*1.5-gap]);
+    else segments.push([0,Math.PI*2]);
+    for(const [start,end] of segments){
+      ctx.globalAlpha=.94;ctx.strokeStyle=wall.kind==="inner"?"#b19a76":"#786c58";ctx.lineWidth=wall.width;ctx.setLineDash(wall.kind==="inner"?[42,18]:[70,22]);ctx.beginPath();ctx.arc(0,0,wall.radius,start,end);ctx.stroke();ctx.setLineDash([]);
+      ctx.globalAlpha=.3;ctx.strokeStyle="#d8c5a0";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,wall.radius,start,end);ctx.stroke();
+    }
+  }}
+  for(const obstacle of map.obstacles||[]){
+    ctx.save();ctx.translate(obstacle.x,obstacle.y);ctx.rotate((obstacle.x-obstacle.y)*.001);
+    ctx.globalAlpha=.96;ctx.fillStyle=obstacle.kind==="fallen-tower"?"#51483e":"#65584a";ctx.strokeStyle="#b09a7a";ctx.lineWidth=7;
+    ctx.beginPath();ctx.moveTo(-obstacle.radius*.9,-obstacle.radius*.55);ctx.lineTo(-obstacle.radius*.35,-obstacle.radius);ctx.lineTo(obstacle.radius*.82,-obstacle.radius*.62);ctx.lineTo(obstacle.radius,obstacle.radius*.38);ctx.lineTo(obstacle.radius*.18,obstacle.radius*.9);ctx.lineTo(-obstacle.radius,obstacle.radius*.48);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle="rgba(24,22,20,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-obstacle.radius*.35,-obstacle.radius*.5);ctx.lineTo(obstacle.radius*.3,obstacle.radius*.48);ctx.stroke();ctx.restore();
+  }
   for(const chamber of map.chambers){
     ctx.globalAlpha=.9;ctx.fillStyle=p.floor;ctx.strokeStyle=p.edge;ctx.lineWidth=12;
     ctx.beginPath();ctx.arc(chamber.x,chamber.y,chamber.radius,0,Math.PI*2);ctx.fill();ctx.stroke();

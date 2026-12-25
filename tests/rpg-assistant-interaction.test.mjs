@@ -32,3 +32,12 @@ test("assistant interaction supports walk-up, prompt, marker and dialogue",()=>{
  assert.match(html,/rpgStartAssistantDialogue\(\)/);
  assert.match(html,/rpgAssistantApproach&&d<105/);
 });
+
+test("field notes quest journal is movable, hideable and connected to guide, cache and gate events",()=>{
+ assert.match(html,/function rpgBuildQuestUi\(\)/);
+ assert.match(html,/\["Field Notes","#rpg-quest-tracker"\]/);
+ assert.match(html,/rpgAdvanceQuest\("guide-spoken"\)/);
+ assert.match(html,/rpgAdvanceQuest\("cache-collected"\)/);
+ assert.match(html,/rpgAdvanceQuest\("zone-entered:"\+id\)/);
+ assert.match(html,/questProgress:createQuestJournal\(saved\.data\?\.questProgress\|\|\{\}\)/);
+});

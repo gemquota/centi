@@ -9809,7 +9809,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     return { hip, knee };
   }
 
-  function create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat) {
+  function create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat, withLegs=true) {
     const geos = ensure3DSharedGeos();
     const segGeo = new THREE.SphereGeometry(seg.r, 14, 10);
     segGeo.scale(1.12, 0.72, 1.0);
@@ -9823,11 +9823,13 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     segMesh.add(ridge);
 
     // Articulated left & right walking legs
-    const legL = create3DLegRig(seg.r, -1, legMat, clawMat);
-    const legR = create3DLegRig(seg.r, 1, legMat, clawMat);
-    segMesh.add(legL.hip, legR.hip);
-    segMesh.userData.legL = legL;
-    segMesh.userData.legR = legR;
+    if(withLegs){
+      const legL = create3DLegRig(seg.r, -1, legMat, clawMat);
+      const legR = create3DLegRig(seg.r, 1, legMat, clawMat);
+      segMesh.add(legL.hip, legR.hip);
+      segMesh.userData.legL = legL;
+      segMesh.userData.legR = legR;
+    }
     return segMesh;
   }
 
@@ -9914,9 +9916,42 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     antRMesh.rotation.z = -1.25;
     antRMesh.rotation.x = 0.35;
     antR.add(antRMesh);
+    if(c.rpgMorphology?.headForm==="roach"){
+      antLMesh.scale.y*=1.75;antRMesh.scale.y*=1.75;
+      antL.position.x*=1.12;antR.position.x*=1.12;
+    }
     headMesh.add(antL, antR);
     headMesh.userData.antL = antL;
     headMesh.userData.antR = antR;
+
+    // Species-specific head armour and mantis raptorial forelegs.
+    if(c.rpgMorphology){
+      const form=c.rpgMorphology.headForm;
+      const detailMat=new THREE.MeshStandardMaterial({color:new THREE.Color(`hsl(${c.traits.hue},58%,62%)`),roughness:.48,metalness:.22});
+      const limb=(a,b,r)=>{
+        const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),delta=new THREE.Vector3().subVectors(vb,va);
+        const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.58,r,delta.length(),7),detailMat);
+        mesh.position.copy(va).add(vb).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=true;headMesh.add(mesh);
+      };
+      if(form==="mantis"){
+        for(const side of [-1,1]){
+          const z=side*c.headRadius*.62;
+          limb([c.headRadius*.35,-2,z],[c.headRadius*1.45,-c.headRadius*.55,side*c.headRadius*1.85],c.headRadius*.2);
+          limb([c.headRadius*1.45,-c.headRadius*.55,side*c.headRadius*1.85],[c.headRadius*1.95,-c.headRadius*.05,side*c.headRadius*1.1],c.headRadius*.13);
+        }
+      }
+      if(form==="scarab"){
+        const horn=new THREE.Mesh(new THREE.ConeGeometry(c.headRadius*.18,c.headRadius*.85,7),detailMat);
+        horn.position.set(c.headRadius*.9,c.headRadius*.38,0);horn.rotation.z=-Math.PI/3;headMesh.add(horn);
+      }
+      if(form==="weaver"){
+        const palpMat=new THREE.MeshStandardMaterial({color:0xd7b7f0,roughness:.4});
+        for(const side of [-1,1]){
+          const palp=new THREE.Mesh(new THREE.SphereGeometry(c.headRadius*.2,8,6),palpMat);
+          palp.position.set(c.headRadius*1.1,-c.headRadius*.12,side*c.headRadius*.58);headMesh.add(palp);
+        }
+      }
+    }
 
     // Grasshopper Dominion vanguard: enlarged jumping hind legs and wing cases.
     // The articulated body remains the shared combat rig; these faction markers
@@ -10079,7 +10114,20 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
     // Segment meshes with articulated 3D leg pairs
     for (let i = 0; i < c.segments.length; i++) {
-      const segMesh = create3DSegmentMesh(c.segments[i], chitinMat, legMat, clawMat, ridgeMat);
+      const seg=c.segments[i],segMesh = create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat,!c.rpgMorphology||i%c.rpgMorphology.legStride===0);
+      if(c.rpgMorphology?.headForm==="scarab"||c.rpgMorphology?.headForm==="roach"){
+        const shellMat=new THREE.MeshStandardMaterial({color:c.rpgMorphology.headForm==="scarab"?0x1d6370:0x765239,roughness:.48,metalness:.24});
+        const shell=new THREE.Mesh(new THREE.SphereGeometry(seg.r,10,7),shellMat);
+        shell.scale.set(c.rpgMorphology.headForm==="scarab"?1.38:1.3,.32,c.rpgMorphology.headForm==="scarab"?1.45:1.22);
+        shell.position.y=seg.r*.48; shell.castShadow=true; segMesh.add(shell);
+      }
+      if(c.rpgMorphology?.headForm==="weaver"&&i===c.segments.length-1){
+        const abdomenMat=new THREE.MeshStandardMaterial({color:0x503a63,roughness:.58});
+        const abdomen=new THREE.Mesh(new THREE.SphereGeometry(seg.r,12,9),abdomenMat);
+        abdomen.scale.set(2.25,1.25,1.7);abdomen.position.set(-seg.r*.72,seg.r*.18,0);abdomen.castShadow=true;segMesh.add(abdomen);
+        const marking=new THREE.Mesh(new THREE.SphereGeometry(seg.r*.42,8,6),new THREE.MeshStandardMaterial({color:0xd6b6f3,roughness:.55}));
+        marking.scale.set(1,.24,1.3);marking.position.set(-seg.r*1.05,seg.r*1.05,0);abdomen.add(marking);
+      }
       group.add(segMesh);
       group.userData.segMeshes.push(segMesh);
     }

@@ -10,6 +10,9 @@ test("RPG touch controls are configurable from the settings drawer",()=>{
  assert.match(html,/id="setting-control-hints"/);
  assert.match(html,/controls-hidden/);
  assert.match(html,/applyTouchControlSettings/);
+ assert.doesNotMatch(html,/body\.zen-mode #action-pad/);
+ assert.match(html,/Combat essentials must never inherit a stale hidden state/);
+ assert.match(html,/#action-pad\{width:188px;height:188px;right:8px;bottom:8px;z-index:180\}/);
 });
 
 test("3D follow camera aims above the player and keeps a wider follow distance",()=>{

@@ -66,8 +66,8 @@ test("Crownfall opens in a four-times chamber and the Outer Ward occupies the be
  assert.ok(ward.paths.some(path=>path.ring&&path.points.length===65));
  assert.equal(ward.defensiveRings.length,2);
  assert.deepEqual(ward.defensiveRings.map(w=>w.gates),[["north"],["south"]]);
- assert.ok(Math.abs(ward.walkableRegions[0].innerRadius-476)<1e-8);
- assert.ok(Math.abs(ward.walkableRegions[0].outerRadius-1092)<1e-8);
+ assert.ok(Math.abs(ward.walkableRegions[0].innerRadius-508)<1e-8);
+ assert.ok(Math.abs(ward.walkableRegions[0].outerRadius-1053)<1e-8);
  assert.ok(ward.chambers.length>=7);
  assert.deepEqual(Object.keys(ward.spawns),["scarab","mantis","roach","spider"]);
  for(const point of Object.values(ward.spawns))assert.equal(resolveRpgTunnelPosition({id:"palaceward",exits:[]},point.x,point.y,18,1400).collided,false);

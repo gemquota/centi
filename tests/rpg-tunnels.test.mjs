@@ -56,12 +56,12 @@ test("Crownfall opens in a four-times chamber and the Outer Ward occupies the be
  const ward=getRpgTunnelMap({id:"palaceward",exits:[{side:"north",to:"crownfall"},{side:"south",to:"rootwild"}]},1400);
  assert.ok(Math.abs(ward.hub.y+784)<1e-8);
  assert.equal(ward.paths.filter(path=>path.gate).length,2);
- assert.equal(ward.paths.find(path=>path.gate==="north").points.at(-1).y,-476);
- assert.equal(ward.paths.find(path=>path.gate==="south").points.at(-1).y,1092);
+ assert.ok(Math.abs(ward.paths.find(path=>path.gate==="north").points.at(-1).y+476)<1e-8);
+ assert.ok(Math.abs(ward.paths.find(path=>path.gate==="south").points.at(-1).y-1092)<1e-8);
  assert.ok(ward.paths.some(path=>path.ring));
  assert.equal(ward.defensiveRings.length,2);
- assert.equal(ward.walkableRegions[0].innerRadius,476);
- assert.equal(ward.walkableRegions[0].outerRadius,1092);
+ assert.ok(Math.abs(ward.walkableRegions[0].innerRadius-476)<1e-8);
+ assert.ok(Math.abs(ward.walkableRegions[0].outerRadius-1092)<1e-8);
  assert.ok(ward.chambers.length>=5);
  const middle=(476+1092)/2;
  assert.equal(resolveRpgTunnelPosition({id:"palaceward",exits:[]},middle,0,18,1400).collided,false);

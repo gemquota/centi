@@ -7,9 +7,10 @@
  */
 export function canRpgEngage(a, b, zoneId) {
   if (!a || !b || a === b || a.dead || b.dead) return false;
-  if (zoneId === "crownfall") {
-    const aInvader = a.rpgFaction === "grasshopper-dominion";
-    const bInvader = b.rpgFaction === "grasshopper-dominion";
+  if (zoneId === "crownfall" || zoneId === "palaceward") {
+    const hostileFaction = zoneId === "crownfall" ? "grasshopper-dominion" : "arthropod-wild";
+    const aInvader = a.rpgFaction === hostileFaction;
+    const bInvader = b.rpgFaction === hostileFaction;
     return aInvader !== bInvader;
   }
   if (a.rpgFaction && b.rpgFaction && a.rpgFaction === b.rpgFaction) return false;

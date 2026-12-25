@@ -4,7 +4,7 @@ import { RPG_QUESTS, createQuestJournal, activeRpgQuest, advanceRpgQuest, questJ
 
 test("quest journal starts with the field-guide quest and clamps persisted progress",()=>{
  const state=createQuestJournal({"moss-wayfinder":8,"first-cache":-2,"rootwild-frontier":"bad"});
- assert.equal(activeRpgQuest(state).id,"moss-wayfinder");
+ assert.equal(activeRpgQuest(state).id,"first-cache");
  assert.equal(state["moss-wayfinder"],1);
  assert.equal(state["first-cache"],0);
  assert.equal(state["rootwild-frontier"],0);

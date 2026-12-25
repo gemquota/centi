@@ -1597,7 +1597,6 @@
 
   body.zen-mode .hud-bar,
   body.zen-mode .player-card,
-  body.zen-mode #action-pad,
   body.zen-mode #combo-hud,
   body.zen-mode #touch-joystick-zone .joystick-hint {
     display: none !important;
@@ -1762,7 +1761,7 @@
 #rpg-settings input{accent-color:#38f2c7;width:19px;height:19px}
 #rpg-settings .setting-note{font:10px/1.45 system-ui;color:#91aab6;margin:8px 0 0}
 #touch-joystick-zone.controls-hidden,#action-pad.controls-hidden{display:none!important}
-#action-pad{width:188px;height:188px;right:8px;bottom:8px}
+#action-pad{width:188px;height:188px;right:8px;bottom:8px;z-index:180}
 #action-pad .action-btn{width:56px;height:56px}
 #touch-joystick-zone{width:38vw}
 @media(max-width:520px){#action-pad{width:164px;height:164px;right:4px;bottom:5px}#action-pad .action-btn{width:50px;height:50px}.joystick-base{width:116px;height:116px}}
@@ -9295,6 +9294,12 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       }
     }
 
+    if(map.walkableRegions){
+      for(const region of map.walkableRegions)if(region.kind==="annulus"){
+        const wardFloor=new THREE.Mesh(new THREE.RingGeometry(region.innerRadius,region.outerRadius,96),corridorMat);
+        wardFloor.rotation.x=-Math.PI/2;wardFloor.position.y=.35;wardFloor.receiveShadow=true;group.add(wardFloor);
+      }
+    }
     if(map.defensiveRings){
       const rampartMat=new THREE.MeshStandardMaterial({color:profile.edge,roughness:.98,side:THREE.DoubleSide});
       for(const wall of map.defensiveRings){
@@ -11077,7 +11082,10 @@ document.getElementById("act-special").addEventListener("pointerdown",()=>{rpgTu
   for(const item of entries)if(saved[item.key]?.hidden){const b=document.createElement("button");b.className="restore-item";b.type="button";b.textContent="Show "+item.label;b.style.display=dock.classList.contains("expanded")?"block":"none";b.addEventListener("click",()=>{saved[item.key]={...(saved[item.key]||{}),hidden:false};item.el.classList.remove("rpg-layout-hidden");persist();renderDock()});dock.appendChild(b)}
  }
  for(const [label,selector] of targets){
-  const el=document.querySelector(selector);if(!el)continue;const key=selector;el.classList.add("rpg-layout-managed");
+  const el=document.querySelector(selector);if(!el)continue;const key=selector;
+   // Combat essentials must never inherit a stale hidden state from an older layout.
+   if(["#act-primary","#act-vault"].includes(key)&&saved[key]?.hidden){delete saved[key].hidden;persist()}
+   el.classList.add("rpg-layout-managed");
   const handle=document.createElement("span");handle.className="rpg-layout-handle"+(el.tagName==="BUTTON"?" rpg-layout-compact":"");
   const grip=document.createElement("span");grip.className="rpg-layout-grip";grip.textContent=el.tagName==="BUTTON"?"⠿":"⠿ "+label;
   const hide=document.createElement("span");hide.className="rpg-layout-hide";hide.textContent=el.tagName==="BUTTON"?"×":"Hide";hide.setAttribute("role","button");hide.tabIndex=0;const hideItem=e=>{e.stopPropagation();saved[key]={...(saved[key]||{}),hidden:true};el.classList.add("rpg-layout-hidden");persist();renderDock()};hide.addEventListener("pointerdown",e=>e.stopPropagation());hide.addEventListener("click",hideItem);hide.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hideItem(e)}});
@@ -11126,7 +11134,7 @@ function rpgRenderZones(){const host=document.getElementById("rpg-zone-list");ho
 function rpgRenderTalents(){const host=document.getElementById("rpg-talent-list");host.innerHTML="";for(const t of RPG_TALENTS){const rank=rpgState.talents[t.id]||0,card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+t.branch+" · "+t.name+"</strong><small>"+t.desc+"<br>Rank "+rank+" / "+t.max+"</small>";const b=document.createElement("button");b.textContent=rank>=t.max?"MAX RANK":"UNLOCK · 1 POINT";b.disabled=rank>=t.max||rpgState.skillPoints<1;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before applying talents");return}rpgState.skillPoints--;rpgState.talents[t.id]=rank+1;t.apply(p);rpgSave();rpgRenderTalents();rpgRefresh();rpgToast(t.name+" upgraded")});card.appendChild(b);host.appendChild(card)}}
 function rpgRenderSpecs(){const host=document.getElementById("rpg-spec-list");host.innerHTML="";for(const s of RPG_SPECS){const card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+s.name+"</strong><small>"+s.desc+"</small>";const b=document.createElement("button");b.textContent=rpgState.spec===s.id?"ACTIVE":rpgState.spec?"SPECIALISATION LOCKED":"CHOOSE DOCTRINE";b.disabled=!!rpgState.spec;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before choosing");return}s.apply(p);rpgState.spec=s.id;rpgSave();rpgRenderSpecs();rpgToast(s.name+" specialisation chosen")});card.appendChild(b);host.appendChild(card)}}
 let rpgTransitionUntil=0,rpgGateNoticeAt=0;
-function rpgGatePosition(side){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(zone?.id==="palaceward"){const inner=ARENA.squareHalf*.38,outer=ARENA.squareHalf*.58;return{x:ARENA.cx,y:ARENA.cy+(side==="south"?outer:side==="north"?-inner:0)}}const d=ARENA.squareHalf*.82;return{x:ARENA.cx+(side==="east"?d:side==="west"?-d:0),y:ARENA.cy+(side==="south"?d:side==="north"?-d:0)}}
+function rpgGatePosition(side){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(zone?.id==="palaceward"){const inner=ARENA.squareHalf*.34,outer=ARENA.squareHalf*.78;return{x:ARENA.cx,y:ARENA.cy+(side==="south"?outer:side==="north"?-inner:0)}}const d=ARENA.squareHalf*.82;return{x:ARENA.cx+(side==="east"?d:side==="west"?-d:0),y:ARENA.cy+(side==="south"?d:side==="north"?-d:0)}}
 function rpgEnterZone(id,entrySide=null){
   const zone=RPG_ZONES.find(z=>z.id===id);if(!zone||rpgState.level<zone.unlock)return;
   const p=centipedes.find(c=>c.isPlayer);if(!p){rpgToast("Player organism unavailable");return}

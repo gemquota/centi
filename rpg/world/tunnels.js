@@ -8,7 +8,7 @@ const SIDE = { east:[1,0], west:[-1,0], north:[0,-1], south:[0,1] };
 
 function buildMap(zone, halfExtent) {
   const scale = halfExtent / 1400;
-  const hub = { x:0, y:0, radius:228*scale, name:"Heart Chamber" };
+  const hub = { x:0, y:0, radius:(zone.id==="crownfall"?304:zone.id==="palaceward"?520:228)*scale, name:zone.id==="crownfall"?"Inner Wall Refuge":zone.id==="palaceward"?"Outer Ward":"Heart Chamber" };
   const paths = [];
   const chambers = [hub];
   const resources = [];
@@ -20,6 +20,21 @@ function buildMap(zone, halfExtent) {
     palegrave:{floor:"#252136",wall:"#100f1d",edge:"#7770a9",glow:"#c9baff",accent:"#e2d9ff"}
   }[zone.id] || {floor:"#172d27",wall:"#091711",edge:"#527b57",glow:"#8bdc91",accent:"#b6d88b"};
 
+  if(zone.id==="palaceward"){
+    const ring=halfExtent*.48, ringPoints=[];
+    for(let i=0;i<=16;i++){const a=-Math.PI/2+i*Math.PI*2/16;ringPoints.push({x:Math.cos(a)*ring,y:Math.sin(a)*ring});}
+    paths.push({id:"palaceward:outer-wall-walk",points:ringPoints,width:420*scale,ring:true});
+    const north={x:0,y:-halfExtent*.90},south={x:0,y:halfExtent*.90};
+    paths.push({id:"palaceward:inner-gate",points:[hub,{x:-halfExtent*.12,y:-halfExtent*.18},{x:0,y:-ring},north],width:360*scale,gate:"north"});
+    paths.push({id:"palaceward:outer-breach",points:[hub,{x:halfExtent*.16,y:halfExtent*.20},{x:0,y:ring},south],width:390*scale,gate:"south"});
+    for(const [i,a] of [-2.25,-.85,.35,1.95].entries()){
+      const x=Math.cos(a)*ring*.76,y=Math.sin(a)*ring*.76;
+      chambers.push({x,y,radius:(250+(i%2)*60)*scale,name:["Collapsed Gallery","Mason's Court","Broken Aviary","The Old Muster"][i]});
+      resources.push({id:"palaceward:cache:"+i,x:x+35*scale,y:y-22*scale,radius:24*scale,kind:["relic","ore","shard","root"][i],poi:true});
+    }
+    resources.push({id:"palaceward:wall-cache",x:ring*.35,y:-ring*.25,radius:26*scale,kind:"relic",poi:true});
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),defensiveRings:Object.freeze([{radius:ring*.78,width:42*scale,kind:"inner"},{radius:ring*1.18,width:64*scale,kind:"outer"}])});
+  }
   for (const [index, exit] of (zone.exits || []).entries()) {
     const [dx,dy] = SIDE[exit.side] || [1,0];
     const end = {x:dx*halfExtent*.90, y:dy*halfExtent*.90};
@@ -112,6 +127,7 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
       }
     }
   }
+  if(map.defensiveRings){for(const wall of map.defensiveRings){ctx.globalAlpha=.94;ctx.strokeStyle=wall.kind==="inner"?"#9a8668":"#786c58";ctx.lineWidth=wall.width;ctx.setLineDash(wall.kind==="inner"?[42,18]:[70,22]);ctx.beginPath();ctx.arc(0,0,wall.radius,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=.3;ctx.strokeStyle="#d8c5a0";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,wall.radius,0,Math.PI*2);ctx.stroke();}}
   for(const chamber of map.chambers){
     ctx.globalAlpha=.9;ctx.fillStyle=p.floor;ctx.strokeStyle=p.edge;ctx.lineWidth=12;
     ctx.beginPath();ctx.arc(chamber.x,chamber.y,chamber.radius,0,Math.PI*2);ctx.fill();ctx.stroke();

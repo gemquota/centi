@@ -150,7 +150,8 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
 
 
 const CAVERN_PROFILES = Object.freeze({
-  crownfall: Object.freeze({name:"Crownfall Citadel",biome:"crownfall",floor:0x38312a,rock:0x211d1b,edge:0xa88b67,glow:0xf1c879,accent:0xd7b77b,water:0x3b3430,ambient:0xd5b58b,fog:0x211d1b,flora:"royal-basalt",ceiling:2500}),\n  palaceward: Object.freeze({name:"The Outer Ward",biome:"palaceward",floor:0x3c3832,rock:0x211f1c,edge:0x9a8668,glow:0xe2bd79,accent:0xc5a77a,water:0x38332d,ambient:0xc7b18b,fog:0x1b1a19,flora:"ruined-palace-stone",ceiling:3400}),
+  crownfall: Object.freeze({name:"Crownfall Citadel",biome:"crownfall",floor:0x38312a,rock:0x211d1b,edge:0xa88b67,glow:0xf1c879,accent:0xd7b77b,water:0x3b3430,ambient:0xd5b58b,fog:0x211d1b,flora:"royal-basalt",ceiling:2500}),
+  palaceward: Object.freeze({name:"The Outer Ward",biome:"palaceward",floor:0x3c3832,rock:0x211f1c,edge:0x9a8668,glow:0xe2bd79,accent:0xc5a77a,water:0x38332d,ambient:0xc7b18b,fog:0x1b1a19,flora:"ruined-palace-stone",ceiling:3400}),
   rootwild: Object.freeze({name:"The Verdant Deep",biome:"rootwild",floor:0x243a2a,rock:0x14231b,edge:0x527b57,glow:0x8bdc91,accent:0xb6d88b,water:0x245b55,ambient:0x83cda0,fog:0x10251c,flora:"fungal-roots",ceiling:2100}),
   glassfen: Object.freeze({name:"The Drowned Prism",biome:"glassfen",floor:0x18363a,rock:0x0c222b,edge:0x347c80,glow:0x65e8d2,accent:0xa4fff0,water:0x167f88,ambient:0x75d8cf,fog:0x102e35,flora:"crystal-wetland",ceiling:2250}),
   ironhollow: Object.freeze({name:"The Cinder Vault",biome:"ironhollow",floor:0x38291f,rock:0x1d1714,edge:0x936445,glow:0xffa65e,accent:0xe9a16a,water:0x9b4828,ambient:0xd69a68,fog:0x2a1b16,flora:"basalt-ore",ceiling:1950}),

@@ -11,7 +11,7 @@ test("arthropod roster uses constrained variants of the articulated segment rig"
  }
 });
 test("morphology application perturbs width, legs and head without replacing the solver rig",()=>{
- const entity={name:"base",traits:{hue:0,size:1,speed:1,attack:1,defense:1},headRadius:10,mass:10,maxHealth:100,currentHp:100,segments:Array.from({length:8},(_,i)=>({r:10,armor:1})),legs:Array.from({length:8},(_,segIndex)=>({segIndex}))};
+ const entity={name:"base",traits:{hue:0,size:1,speed:1,attack:1,defense:1},headRadius:10,mass:10,maxHealth:100,currentHp:100,segments:Array.from({length:RPG_ARTHROPODS.scarab.segments},(_,i)=>({r:10,armor:1})),legs:Array.from({length:RPG_ARTHROPODS.scarab.segments},(_,segIndex)=>({segIndex}))};
  applyRpgArthropodMorphology(entity,"scarab");
  assert.equal(entity.rpgMorphology.speciesId,"scarab");
  assert.ok(entity.segments[0].r>entity.segments[7].r);

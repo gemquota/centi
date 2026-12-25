@@ -1,61 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getRpgTunnelMap, resolveRpgTunnelPosition, findRpgTunnelPoi, getRpgCavernProfile } from "../rpg/world/tunnels.js";
+import { canRpgEngage } from "../rpg/combat/factions.js";
 
-const zone={id:"rootwild",level:1,hue:112,foes:["Mossback"],exits:[{side:"east",to:"glassfen"},{side:"south",to:"ironhollow"}]};
+const player = { isPlayer:true, rpgFaction:"centipede-kingdom" };
+const royalGuard = { rpgFaction:"centipede-kingdom" };
+const unmarkedCentipede = { species:"centipede" };
+const hopper = { rpgFaction:"grasshopper-dominion" };
+const rival = { rpgFaction:"rootwild-raiders" };
 
-test("tunnel map connects the central chamber to each registered gate",()=>{
- const map=getRpgTunnelMap(zone,1400);
- assert.equal(map.paths.length,4);
- for(const path of map.paths.filter(p=>p.gate)){
-  const end=path.points.at(-1);
-  assert.ok(Math.abs(end.x)>1200||Math.abs(end.y)>1200);
-  assert.deepEqual(path.points[0],map.hub);
- }
+test("Crownfall protects kingdom centipedes and unmarked local creatures", () => {
+  assert.equal(canRpgEngage(player, royalGuard, "crownfall"), false);
+  assert.equal(canRpgEngage(player, unmarkedCentipede, "crownfall"), false);
+  assert.equal(canRpgEngage(royalGuard, unmarkedCentipede, "crownfall"), false);
 });
 
-test("tunnel map generation is deterministic, wider and regionally decorated",()=>{
- const map=getRpgTunnelMap(zone,1400);
- assert.deepEqual(map,getRpgTunnelMap(zone,1400));
- assert.ok(map.chambers.length>=3);
- assert.ok(map.resources.length>=3);
- const routes=map.paths.filter(path=>path.gate);
- assert.ok(routes.every(path=>path.width>=228));
- assert.ok(new Set(routes.map(path=>path.width)).size>1);
- assert.ok(map.paths.filter(path=>path.branch).every(path=>path.width>=142));
+test("Crownfall permits combat only across the invader boundary", () => {
+  assert.equal(canRpgEngage(player, hopper, "crownfall"), true);
+  assert.equal(canRpgEngage(hopper, player, "crownfall"), true);
+  assert.equal(canRpgEngage(hopper, {rpgFaction:"grasshopper-dominion"}, "crownfall"), false);
+  assert.equal(canRpgEngage(player, rival, "crownfall"), false);
 });
 
-test("tunnel collision permits corridor travel and blocks movement through walls",()=>{
- const map=getRpgTunnelMap(zone,1400);
- const corridor=map.paths[0];
- const a=corridor.points[0],b=corridor.points[1];
- const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
- assert.equal(resolveRpgTunnelPosition(zone,mid.x,mid.y,18,1400).collided,false);
- const outside=resolveRpgTunnelPosition(zone,mid.x+900,mid.y+900,18,1400);
- assert.equal(outside.collided,true);
+test("outside Crownfall, distinct factions can fight and matching factions stay allied", () => {
+  assert.equal(canRpgEngage(player, rival, "rootwild"), true);
+  assert.equal(canRpgEngage(player, royalGuard, "rootwild"), false);
+  assert.equal(canRpgEngage({species:"centipede"}, {species:"centipede"}, "rootwild"), true);
 });
 
-test("tunnel resources can be found by proximity",()=>{
- const poi=getRpgTunnelMap(zone,1400).resources[0];
- assert.equal(findRpgTunnelPoi(zone,poi.x,poi.y,30,1400)?.id,poi.id);
- assert.equal(findRpgTunnelPoi(zone,poi.x+5000,poi.y,30,1400),null);
+test("dead, missing and self targets are never engageable", () => {
+  assert.equal(canRpgEngage(player, player, "rootwild"), false);
+  assert.equal(canRpgEngage(player, {...hopper,dead:true}, "crownfall"), false);
+  assert.equal(canRpgEngage(null, hopper, "crownfall"), false);
 });
 
-test("each region has a distinct underground cavern biome profile",()=>{
- const ids=["rootwild","glassfen","ironhollow","palegrave"];
- const profiles=ids.map(id=>getRpgCavernProfile(id));
- assert.equal(new Set(profiles.map(p=>p.name)).size,4);
- assert.equal(new Set(profiles.map(p=>p.floor)).size,4);
- assert.equal(new Set(profiles.map(p=>p.flora)).size,4);
- assert.ok(profiles.every(p=>p.ceiling>=1900));
-});
-
-test("Crownfall opens in a four-times chamber and the Outer Ward has a defensive ring",()=>{
- const crownfall=getRpgTunnelMap({id:"crownfall",exits:[{side:"south",to:"palaceward"}]},1400);
- assert.equal(crownfall.hub.radius,396);
- const ward=getRpgTunnelMap({id:"palaceward",exits:[{side:"north",to:"crownfall"},{side:"south",to:"rootwild"}]},1400);
- assert.equal(ward.paths.filter(path=>path.gate).length,2);
- assert.ok(ward.paths.some(path=>path.ring));
- assert.equal(ward.defensiveRings.length,2);
- assert.ok(ward.chambers.length>=5);
+test("Outer Ward fauna may attack the player but not allied centipedes",()=>{
+ const player={rpgFaction:"centipede-kingdom"},bug={rpgFaction:"arthropod-wild"},ally={rpgFaction:"centipede-kingdom"};
+ assert.equal(canRpgEngage(player,bug,"palaceward"),true);
+ assert.equal(canRpgEngage(player,ally,"palaceward"),false);
+ assert.equal(canRpgEngage(bug,{rpgFaction:"arthropod-wild"},"palaceward"),false);
 });

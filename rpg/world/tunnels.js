@@ -55,12 +55,12 @@ function buildMap(zone, halfExtent) {
     paths.push({id:"palaceward:inner-gate",points:[hub,{x:0,y:-halfExtent*.42},north],width:310*detailScale,gate:"north"});
     paths.push({id:"palaceward:outer-breach",points:[{x:0,y:ring},{x:halfExtent*.16,y:ring*.78},{x:halfExtent*.12,y:outerRadius*.92},south],width:330*detailScale,gate:"south"});
     const quarters=[
-      {id:"aviary",name:"Broken Aviary",x:0,y:-ring*.86,radius:190},
-      {id:"mason",name:"Mason's Court",x:ring*.86,y:0,radius:202},
-      {id:"muster",name:"The Old Muster",x:0,y:ring*.86,radius:218},
-      {id:"barracks",name:"West Barracks",x:-ring*.86,y:0,radius:204},
-      {id:"gallery",name:"Collapsed Gallery",x:-ring*.61,y:-ring*.61,radius:164},
-      {id:"cistern",name:"Dry Cistern",x:ring*.61,y:ring*.61,radius:172}
+      {id:"aviary",name:"Broken Aviary",x:0,y:-ring*.90,radius:190},
+      {id:"mason",name:"Mason's Court",x:ring*.90,y:0,radius:202},
+      {id:"muster",name:"The Old Muster",x:0,y:ring*.90,radius:218},
+      {id:"barracks",name:"West Barracks",x:-ring*.90,y:0,radius:204},
+      {id:"gallery",name:"Collapsed Gallery",x:-ring*.64,y:-ring*.64,radius:164},
+      {id:"cistern",name:"Dry Cistern",x:ring*.64,y:ring*.64,radius:172}
     ];
     for(const [i,q] of quarters.entries()){
       const chamber={x:q.x,y:q.y,radius:q.radius*detailScale,name:q.name};

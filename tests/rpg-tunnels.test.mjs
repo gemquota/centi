@@ -42,10 +42,23 @@ test("tunnel resources can be found by proximity",()=>{
 });
 
 test("each region has a distinct underground cavern biome profile",()=>{
- const ids=["rootwild","glassfen","ironhollow","palegrave"];
+ const ids=["palaceward","rootwild","glassfen","ironhollow","palegrave"];
  const profiles=ids.map(id=>getRpgCavernProfile(id));
- assert.equal(new Set(profiles.map(p=>p.name)).size,4);
- assert.equal(new Set(profiles.map(p=>p.floor)).size,4);
- assert.equal(new Set(profiles.map(p=>p.flora)).size,4);
+ assert.equal(new Set(profiles.map(p=>p.name)).size,5);
+ assert.equal(new Set(profiles.map(p=>p.floor)).size,5);
+ assert.equal(new Set(profiles.map(p=>p.flora)).size,5);
  assert.ok(profiles.every(p=>p.ceiling>=1900));
+});
+
+test("Crownfall opens in a four-times chamber and the Outer Ward occupies the belt between two ramparts",()=>{
+ const crownfall=getRpgTunnelMap({id:"crownfall",exits:[{side:"south",to:"palaceward"}]},1400);
+ assert.equal(crownfall.hub.radius,396);
+ const ward=getRpgTunnelMap({id:"palaceward",exits:[{side:"north",to:"crownfall"},{side:"south",to:"rootwild"}]},1400);
+ assert.equal(ward.hub.y,-672);
+ assert.equal(ward.paths.filter(path=>path.gate).length,2);
+ assert.equal(ward.paths.find(path=>path.gate==="north").points.at(-1).y,-532);
+ assert.equal(ward.paths.find(path=>path.gate==="south").points.at(-1).y,812);
+ assert.ok(ward.paths.some(path=>path.ring));
+ assert.equal(ward.defensiveRings.length,2);
+ assert.ok(ward.chambers.length>=5);
 });

@@ -2173,6 +2173,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RPG_ZONES } from './rpg/zones/registry.js';
 import { canRpgEngage } from './rpg/combat/factions.js';
+import { RPG_ARTHROPODS, applyRpgArthropodMorphology } from './rpg/combat/arthropods.js';
 import { oppositeZoneSide, zoneEntryPoint } from './rpg/world/traversal.js';
 import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPosition, getRpgCavernProfile } from './rpg/world/tunnels.js';
 
@@ -2687,7 +2688,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
   };
 
   // --- COMBAT & PHYSICS SCALING ---
-  const ARENA_SCALE = 5.2;        // Roomier RPG world scale; increases playable area by 30%
+  const ARENA_SCALE = 12.0;       // Longer palace-scale routes: 2.3x the prior world extent
   const MOVE_SPEED_SCALE = 0.5;   // Half centipede movement speed
   const DAMAGE_SCALE = 0.5;       // Half centipede combat damage
   const ATTACK_SPEED_SCALE = 0.5; // Half attack animation speed (2x duration)
@@ -8697,7 +8698,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       const elevY = -Math.max(0, seg.z) * 0.42;
       const sx = seg.x;
       const sy = seg.y + elevY;
-      const legSpan = seg.r * 2.2;
+      if(c.rpgMorphology && i % c.rpgMorphology.legStride !== 0) continue;
+      const legSpan = seg.r * (c.rpgMorphology?.legSpan || 2.2);
       const legSwing = Math.sin(seg.legPhase) * (seg.r * 0.7);
 
       const nx = -Math.sin(seg.angle);
@@ -8805,6 +8807,24 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
         ctx.restore();
       }
 
+      ctx.restore();
+    }
+
+    // Arthropod body-plan perturbations: dorsal elytra, pronotum and raptorial forelimbs.
+    if(c.rpgMorphology){
+      ctx.save();ctx.translate(c.x,c.y-headElev*.42);ctx.rotate(c.heading);
+      if(c.rpgMorphology.headForm==="scarab"||c.rpgMorphology.headForm==="roach"){
+        ctx.fillStyle=c.rpgMorphology.headForm==="scarab"?"rgba(14,58,72,.72)":"rgba(72,48,28,.58)";ctx.strokeStyle=`hsl(${c.traits.hue},55%,72%)`;ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(-c.headRadius*.35,0,c.headRadius*1.35,c.headRadius*.9,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.moveTo(-c.headRadius*.35,-c.headRadius*.86);ctx.lineTo(-c.headRadius*.35,c.headRadius*.86);ctx.stroke();
+      }
+      if(c.rpgMorphology.headForm==="mantis"){
+        ctx.strokeStyle=`hsl(${c.traits.hue},65%,66%)`;ctx.lineWidth=Math.max(3,c.headRadius*.22);ctx.lineCap="round";
+        for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(c.headRadius*.35,side*c.headRadius*.55);ctx.lineTo(c.headRadius*1.2,side*c.headRadius*1.5);ctx.lineTo(c.headRadius*1.8,side*c.headRadius*.62);ctx.stroke();ctx.beginPath();ctx.moveTo(c.headRadius*1.8,side*c.headRadius*.62);ctx.lineTo(c.headRadius*1.5,side*c.headRadius*.95);ctx.stroke();}
+      }
+      if(c.rpgMorphology.headForm==="hopper"){
+        ctx.strokeStyle="#d6b34c";ctx.lineWidth=Math.max(3,c.headRadius*.2);ctx.beginPath();ctx.moveTo(-c.headRadius*.2,c.headRadius*.6);ctx.lineTo(-c.headRadius*1.2,c.headRadius*1.8);ctx.lineTo(-c.headRadius*2.1,c.headRadius*1.6);ctx.moveTo(-c.headRadius*.2,-c.headRadius*.6);ctx.lineTo(-c.headRadius*1.2,-c.headRadius*1.8);ctx.lineTo(-c.headRadius*2.1,-c.headRadius*1.6);ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -9116,7 +9136,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     const tz = player ? player.y - ARENA.cy : 0;
     const heading = player ? player.heading : 0;
     const portraitFactor = window.innerWidth / Math.max(1, window.innerHeight) < 1.15 ? 1.28 : 1;
-    const cameraDistance = 760 * portraitFactor;
+    const cameraDistance = 1400 * portraitFactor;
     const targetY = ty + 34;
 
     threeControls.target.set(tx, targetY, tz);
@@ -9216,7 +9236,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     threeControls.minPolarAngle = 0.14;
     threeControls.maxPolarAngle = Math.PI / 2 - 0.06;
     threeControls.minDistance = 180;
-    threeControls.maxDistance = 5200;
+    threeControls.maxDistance = 9000;
 
     threeArenaGroup = new THREE.Group();
     threeScene.add(threeArenaGroup);
@@ -9251,7 +9271,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     const floorEdge = new THREE.Mesh(new THREE.RingGeometry(ARENA.squareHalf*.96,ARENA.squareHalf*1.16,64),rimMat);
     floorEdge.rotation.x=-Math.PI/2;floorEdge.position.y=-4;group.add(floorEdge);
 
-    // 3D passage floors and shoulders use the exact 2D tunnel control points.
+    // Palace defensive walls are separate 3D structures, with deliberate breaches
+    // at the inner and outer gates so the ring remains traversable.
     const corridorColor = new THREE.Color(profile.floor).lerp(new THREE.Color(profile.edge),.24);
     const corridorMat = new THREE.MeshStandardMaterial({color:corridorColor,roughness:.9});
     const wallMat = new THREE.MeshStandardMaterial({color:profile.edge,roughness:1});
@@ -9271,6 +9292,19 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
           shoulder.position.set(midX+nx*side*(width*.5+8),26,midZ+nz*side*(width*.5+8));
           shoulder.rotation.y=angle;shoulder.castShadow=true;group.add(shoulder);
         }
+      }
+    }
+
+    if(map.defensiveRings){
+      const rampartMat=new THREE.MeshStandardMaterial({color:profile.edge,roughness:.98,side:THREE.DoubleSide});
+      for(const wall of map.defensiveRings){
+        const gap=.20;
+        for(const start of [Math.PI/2+gap,Math.PI*1.5+gap]){
+          const arc=new THREE.Mesh(new THREE.CylinderGeometry(wall.radius+wall.width*.5,wall.radius+wall.width*.5,260,48,1,true,start,Math.PI-2*gap),rampartMat);
+          arc.position.y=118;arc.castShadow=true;arc.receiveShadow=true;group.add(arc);
+        }
+        const crown=new THREE.Mesh(new THREE.TorusGeometry(wall.radius+wall.width*.5,wall.width*.22,6,96),rimMat);
+        crown.rotation.x=Math.PI/2;crown.position.y=248;group.add(crown);
       }
     }
 
@@ -10996,7 +11030,9 @@ function rpgTutorialSpawnEnemy(){
  if(rpgTutorialEnemy&&!rpgTutorialEnemy.dead)return;
  const zone=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES.find(z=>z.id==="crownfall"),map=getRpgTunnelMap(zone,ARENA.squareHalf),route=map.paths.find(path=>path.gate)||map.paths[0];
  const point=route.points[Math.min(1,route.points.length-1)];
- const foe=new Centipede(nextId++,"Grasshopper Vanguard",ARENA.cx+point.x,ARENA.cy+point.y,10,{hue:42,size:1.08,attack:.92,defense:.88,speed:1.05,carnivory:.18,aggression:1.0});
+ const grasshopper=RPG_ARTHROPODS.grasshopper;
+ const foe=new Centipede(nextId++,grasshopper.name,ARENA.cx+point.x,ARENA.cy+point.y,grasshopper.segments,{...grasshopper,carnivory:.18});
+ applyRpgArthropodMorphology(foe,"grasshopper");
  foe.rpgFaction="grasshopper-dominion";foe.rpgRole="invasion-vanguard";foe.rpgPassive=true;foe.rpgAggroRadius=520;centipedes.push(foe);rpgTutorialEnemy=foe;
 }
 function rpgTutorialAdvance(){
@@ -11090,27 +11126,28 @@ function rpgRenderZones(){const host=document.getElementById("rpg-zone-list");ho
 function rpgRenderTalents(){const host=document.getElementById("rpg-talent-list");host.innerHTML="";for(const t of RPG_TALENTS){const rank=rpgState.talents[t.id]||0,card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+t.branch+" · "+t.name+"</strong><small>"+t.desc+"<br>Rank "+rank+" / "+t.max+"</small>";const b=document.createElement("button");b.textContent=rank>=t.max?"MAX RANK":"UNLOCK · 1 POINT";b.disabled=rank>=t.max||rpgState.skillPoints<1;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before applying talents");return}rpgState.skillPoints--;rpgState.talents[t.id]=rank+1;t.apply(p);rpgSave();rpgRenderTalents();rpgRefresh();rpgToast(t.name+" upgraded")});card.appendChild(b);host.appendChild(card)}}
 function rpgRenderSpecs(){const host=document.getElementById("rpg-spec-list");host.innerHTML="";for(const s of RPG_SPECS){const card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+s.name+"</strong><small>"+s.desc+"</small>";const b=document.createElement("button");b.textContent=rpgState.spec===s.id?"ACTIVE":rpgState.spec?"SPECIALISATION LOCKED":"CHOOSE DOCTRINE";b.disabled=!!rpgState.spec;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before choosing");return}s.apply(p);rpgState.spec=s.id;rpgSave();rpgRenderSpecs();rpgToast(s.name+" specialisation chosen")});card.appendChild(b);host.appendChild(card)}}
 let rpgTransitionUntil=0,rpgGateNoticeAt=0;
-function rpgGatePosition(side){const d=ARENA.squareHalf*.82;return{x:ARENA.cx+(side==="east"?d:side==="west"?-d:0),y:ARENA.cy+(side==="south"?d:side==="north"?-d:0)}}
+function rpgGatePosition(side){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(zone?.id==="palaceward"){const inner=ARENA.squareHalf*.38,outer=ARENA.squareHalf*.58;return{x:ARENA.cx,y:ARENA.cy+(side==="south"?outer:side==="north"?-inner:0)}}const d=ARENA.squareHalf*.82;return{x:ARENA.cx+(side==="east"?d:side==="west"?-d:0),y:ARENA.cy+(side==="south"?d:side==="north"?-d:0)}}
 function rpgEnterZone(id,entrySide=null){
   const zone=RPG_ZONES.find(z=>z.id===id);if(!zone||rpgState.level<zone.unlock)return;
   const p=centipedes.find(c=>c.isPlayer);if(!p){rpgToast("Player organism unavailable");return}
   for(const c of centipedes){if(c!==p){c.dead=true;c.releaseBackMount?.(false)}}
   centipedes=[p];meatChunks=[];fruitPods=[];
-  const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,.60):{x:0,y:0};
-  const start=id==="crownfall"?{x:-150,y:150}:entry;
+  const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,id==="palaceward"?.42:.60):{x:0,y:0};
+  const start=id==="crownfall"?{x:0,y:0}:entry;
   p.x=ARENA.cx+start.x;p.y=ARENA.cy+start.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;
   p.rpgFaction="centipede-kingdom";p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;
   rpgState.zone=id;rpgState.zoneKills=0;
   const map=getRpgTunnelMap(zone,ARENA.squareHalf);
-  const shouldSpawn=zone.id==="glassfen"||zone.id==="palegrave";
+  const shouldSpawn=zone.id!=="crownfall";
   if(shouldSpawn){
-    const route=map.paths.find(path=>path.gate)||map.paths[0];
-    const spawn=route.points[Math.min(1,route.points.length-1)];
-    const invading=false;
-    const foe=new Centipede(nextId++,invading?"Grasshopper Vanguard":zone.foes[0],ARENA.cx+spawn.x,ARENA.cy+spawn.y,invading?10:10,
-      invading?{hue:42,size:1.08,attack:.92,defense:.88,speed:1.05,carnivory:.18,aggression:1.0}:{hue:zone.hue,size:.92,attack:.82,defense:1.0,speed:.82,carnivory:.65});
-    foe.rpgFaction=invading?"grasshopper-dominion":"wild";foe.rpgRole=invading?"invasion-vanguard":"territorial-creature";foe.rpgPassive=true;foe.rpgAggroRadius=invading?520:340;centipedes.push(foe);
-    
+    const spawnSpecs=zone.id==="palaceward"?["scarab","mantis","roach","spider"]:zone.id==="glassfen"?["spider","roach","mantis"]:zone.id==="ironhollow"?["scarab","scarab","mantis"]:zone.id==="palegrave"?["spider","scarab","mantis"]:["roach","mantis","scarab"];
+    const spawnPoints=map.paths.filter(path=>path.gate||path.ring).flatMap(path=>path.points).filter((point,index)=>index%Math.max(1,Math.floor(map.paths.filter(path=>path.gate||path.ring).flatMap(path=>path.points).length/spawnSpecs.length))===0);
+    spawnSpecs.forEach((speciesId,index)=>{
+      const form=RPG_ARTHROPODS[speciesId],point=spawnPoints[index]||{x:(index-1)*260,y:360};
+      const foe=new Centipede(nextId++,form.name,ARENA.cx+point.x,ARENA.cy+point.y,form.segments,{...form});
+      applyRpgArthropodMorphology(foe,speciesId);
+      foe.rpgFaction="arthropod-wild";foe.rpgRole="wild-arthropod";foe.rpgPassive=true;foe.rpgAggroRadius=zone.id==="palaceward"?620:420;centipedes.push(foe);
+    });
   }
   if(!rpgState.discoveredZones.includes(id))rpgState.discoveredZones.push(id);
   rpgSave();rpgRefresh();rpgRenderZones();
@@ -11165,7 +11202,7 @@ function rpgDrawBiome(){
     minX:camera2D.x-ARENA.cx-viewW*.65,minY:camera2D.y-ARENA.cy-viewH*.65,
     maxX:camera2D.x-ARENA.cx+viewW*.65,maxY:camera2D.y-ARENA.cy+viewH*.65
   },rpgState.collectedResources);
-  if(zone.id==="crownfall")rpgDrawCrownfallSetpiece();
+  if(zone.id==="crownfall"){ctx2D.save();ctx2D.scale(2.1,2.1);rpgDrawCrownfallSetpiece();ctx2D.restore();}
   ctx2D.restore();
 }
 document.getElementById("rpg-world-btn").addEventListener("click",()=>{rpgRenderZones();rpgOpen("rpg-world-panel")});document.getElementById("rpg-skills-btn").addEventListener("click",()=>{rpgRenderTalents();rpgOpen("rpg-skills-panel")});document.getElementById("rpg-char-btn").addEventListener("click",()=>{rpgRenderSpecs();rpgOpen("rpg-char-panel")});document.querySelectorAll("[data-rpg-close]").forEach(b=>b.addEventListener("click",()=>b.closest(".rpg-panel")?.classList.remove("open")));

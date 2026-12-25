@@ -8,7 +8,8 @@ const SIDE = { east:[1,0], west:[-1,0], north:[0,-1], south:[0,1] };
 
 function buildMap(zone, halfExtent) {
   const scale = halfExtent / 1400;
-  const hub = { x:0, y:0, radius:228*scale, name:"Heart Chamber" };
+  const detailScale = Math.min(1.25, scale);
+  const hub = { x:0, y:zone.id==="palaceward"?-halfExtent*.48:0, radius:(zone.id==="crownfall"?396*scale:zone.id==="palaceward"?520*detailScale:228*detailScale), name:zone.id==="crownfall"?"Inner Wall Refuge":zone.id==="palaceward"?"Outer Ward":"Heart Chamber" };
   const paths = [];
   const chambers = [hub];
   const resources = [];
@@ -20,6 +21,21 @@ function buildMap(zone, halfExtent) {
     palegrave:{floor:"#252136",wall:"#100f1d",edge:"#7770a9",glow:"#c9baff",accent:"#e2d9ff"}
   }[zone.id] || {floor:"#172d27",wall:"#091711",edge:"#527b57",glow:"#8bdc91",accent:"#b6d88b"};
 
+  if(zone.id==="palaceward"){
+    const ring=halfExtent*.48, ringPoints=[];
+    for(let i=0;i<=16;i++){const a=-Math.PI/2+i*Math.PI*2/16;ringPoints.push({x:Math.cos(a)*ring,y:Math.sin(a)*ring});}
+    paths.push({id:"palaceward:outer-wall-walk",points:ringPoints,width:420*detailScale,ring:true});
+    const north={x:0,y:-halfExtent*.38},south={x:0,y:halfExtent*.58};
+    paths.push({id:"palaceward:inner-gate",points:[hub,{x:halfExtent*.06,y:-halfExtent*.43},north],width:360*detailScale,gate:"north"});
+    paths.push({id:"palaceward:outer-breach",points:[hub,{x:halfExtent*.18,y:-halfExtent*.12},{x:halfExtent*.10,y:ring*.88},south],width:390*detailScale,gate:"south"});
+    for(const [i,a] of [-2.25,-.85,.35,1.95].entries()){
+      const x=Math.cos(a)*ring,y=Math.sin(a)*ring;
+      chambers.push({x,y,radius:(250+(i%2)*60)*detailScale,name:["Collapsed Gallery","Mason's Court","Broken Aviary","The Old Muster"][i]});
+      resources.push({id:"palaceward:cache:"+i,x:x+35*scale,y:y-22*scale,radius:24*detailScale,kind:["relic","ore","shard","root"][i],poi:true});
+    }
+    resources.push({id:"palaceward:wall-cache",x:ring*.35,y:-ring*.25,radius:26*detailScale,kind:"relic",poi:true});
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),defensiveRings:Object.freeze([{radius:ring*.78,width:42*scale,kind:"inner"},{radius:ring*1.18,width:64*scale,kind:"outer"}])});
+  }
   for (const [index, exit] of (zone.exits || []).entries()) {
     const [dx,dy] = SIDE[exit.side] || [1,0];
     const end = {x:dx*halfExtent*.90, y:dy*halfExtent*.90};
@@ -30,17 +46,17 @@ function buildMap(zone, halfExtent) {
     const p1 = {x:dx*halfExtent*.22 + -dy*halfExtent*(.13+.025*profile)*side, y:dy*halfExtent*.22 + dx*halfExtent*(.13+.025*profile)*side};
     const p2 = {x:dx*halfExtent*.47 + -dy*halfExtent*(.04+.075*side)*side, y:dy*halfExtent*.47 + dx*halfExtent*(.04+.075*side)*side};
     const p3 = {x:dx*halfExtent*.72 + -dy*halfExtent*(.15-.035*profile)*side, y:dy*halfExtent*.72 + dx*halfExtent*(.15-.035*profile)*side};
-    const routeWidth = (228 + (index%3)*26)*scale;
+    const routeWidth = (228 + (index%3)*26)*detailScale;
     paths.push({id:zone.id+":route:"+exit.side, points:[hub,p1,p2,p3,end], width:routeWidth, gate:exit.side});
     const mid = {x:p1.x*.35+p2.x*.65, y:p1.y*.35+p2.y*.65};
     const spur = {x:mid.x + -dy*halfExtent*(.18+.025*(index%2))*side, y:mid.y + dx*halfExtent*(.18+.025*(index%2))*side};
-    const branchWidth = (142 + (index%2)*22)*scale;
+    const branchWidth = (142 + (index%2)*22)*detailScale;
     paths.push({id:zone.id+":alcove:"+index, points:[mid,spur], width:branchWidth, branch:true});
-    chambers.push({x:spur.x,y:spur.y,radius:(128+(index%3)*12)*scale,name:index===0?"Glow Nest":"Old Burrow"});
+    chambers.push({x:spur.x,y:spur.y,radius:(128+(index%3)*12)*detailScale,name:index===0?"Glow Nest":"Old Burrow"});
     const t = .46;
-    resources.push({id:zone.id+":cache:"+index,x:p1.x*(1-t)+p2.x*t,y:p1.y*(1-t)+p2.y*t,radius:22*scale,kind:["fruit","root","ore","relic"][index%4],poi:true});
+    resources.push({id:zone.id+":cache:"+index,x:p1.x*(1-t)+p2.x*t,y:p1.y*(1-t)+p2.y*t,radius:22*detailScale,kind:["fruit","root","ore","relic"][index%4],poi:true});
   }
-  resources.push({id:zone.id+":heart-cache",x:hub.x+52*scale,y:hub.y+74*scale,radius:23*scale,kind:zone.id==="rootwild"?"fruit":zone.id==="glassfen"?"pool":zone.id==="ironhollow"?"ore":"shard",poi:true});
+  resources.push({id:zone.id+":heart-cache",x:hub.x+52*scale,y:hub.y+74*scale,radius:23*detailScale,kind:zone.id==="rootwild"?"fruit":zone.id==="glassfen"?"pool":zone.id==="ironhollow"?"ore":"shard",poi:true});
   return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette)});
 }
 
@@ -112,6 +128,7 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
       }
     }
   }
+  if(map.defensiveRings){for(const wall of map.defensiveRings){ctx.globalAlpha=.94;ctx.strokeStyle=wall.kind==="inner"?"#9a8668":"#786c58";ctx.lineWidth=wall.width;ctx.setLineDash(wall.kind==="inner"?[42,18]:[70,22]);ctx.beginPath();ctx.arc(0,0,wall.radius,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=.3;ctx.strokeStyle="#d8c5a0";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,wall.radius,0,Math.PI*2);ctx.stroke();}}
   for(const chamber of map.chambers){
     ctx.globalAlpha=.9;ctx.fillStyle=p.floor;ctx.strokeStyle=p.edge;ctx.lineWidth=12;
     ctx.beginPath();ctx.arc(chamber.x,chamber.y,chamber.radius,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -134,6 +151,7 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
 
 const CAVERN_PROFILES = Object.freeze({
   crownfall: Object.freeze({name:"Crownfall Citadel",biome:"crownfall",floor:0x38312a,rock:0x211d1b,edge:0xa88b67,glow:0xf1c879,accent:0xd7b77b,water:0x3b3430,ambient:0xd5b58b,fog:0x211d1b,flora:"royal-basalt",ceiling:2500}),
+  palaceward: Object.freeze({name:"The Outer Ward",biome:"palaceward",floor:0x3c3832,rock:0x211f1c,edge:0x9a8668,glow:0xe2bd79,accent:0xc5a77a,water:0x38332d,ambient:0xc7b18b,fog:0x1b1a19,flora:"ruined-palace-stone",ceiling:3400}),
   rootwild: Object.freeze({name:"The Verdant Deep",biome:"rootwild",floor:0x243a2a,rock:0x14231b,edge:0x527b57,glow:0x8bdc91,accent:0xb6d88b,water:0x245b55,ambient:0x83cda0,fog:0x10251c,flora:"fungal-roots",ceiling:2100}),
   glassfen: Object.freeze({name:"The Drowned Prism",biome:"glassfen",floor:0x18363a,rock:0x0c222b,edge:0x347c80,glow:0x65e8d2,accent:0xa4fff0,water:0x167f88,ambient:0x75d8cf,fog:0x102e35,flora:"crystal-wetland",ceiling:2250}),
   ironhollow: Object.freeze({name:"The Cinder Vault",biome:"ironhollow",floor:0x38291f,rock:0x1d1714,edge:0x936445,glow:0xffa65e,accent:0xe9a16a,water:0x9b4828,ambient:0xd69a68,fog:0x2a1b16,flora:"basalt-ore",ceiling:1950}),

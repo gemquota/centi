@@ -20,7 +20,7 @@ test("Centi Wilds layout and Crownfall opening contracts stay intact",()=>{
  assert.match(html,/\["Skills \/ Upgrades","#rpg-skills-panel"\]/,"skills and upgrades are in the layout manager");
  assert.match(html,/\["Movement joystick","#touch-joystick-zone"\]/,"system movement controls are movable and hideable");
  assert.match(html,/#rpg-tutorial\{[^}]*right:max\(12px,env\(safe-area-inset-right\)\)/,"tutorial dialogue is constrained by the right viewport edge");
- assert.match(html,/const shouldSpawn=zone\.id==="glassfen"\|\|zone\.id==="palegrave";/,"Crownfall does not spawn an enemy on zone entry");
+ assert.match(html,/const shouldSpawn=zone\.id!=="crownfall";/,"Crownfall does not spawn an enemy on zone entry");
  assert.match(html,/A true royal centipede aide/,"3D quartermaster aide is a segmented centipede");
  assert.match(html,/unmistakably a centipede/,"2D quartermaster aide is a segmented centipede");
 });

@@ -169,6 +169,15 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
     const xs=path.points.map(v=>v.x),ys=path.points.map(v=>v.y);
     if(Math.max(...xs)<bounds.minX-300||Math.min(...xs)>bounds.maxX+300||Math.max(...ys)<bounds.minY-300||Math.min(...ys)>bounds.maxY+300)continue;
     ctx.lineCap="round";ctx.lineJoin="round";
+    if(path.ring){
+      ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
+      ctx.strokeStyle=p.edge;ctx.lineWidth=path.width+14;ctx.globalAlpha=.42;ctx.stroke();
+      ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
+      ctx.strokeStyle=p.floor;ctx.lineWidth=path.width;ctx.globalAlpha=.72;ctx.stroke();
+      ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
+      ctx.strokeStyle=p.accent;ctx.lineWidth=4;ctx.globalAlpha=.5;ctx.setLineDash([24,32]);ctx.stroke();ctx.setLineDash([]);
+      continue;
+    }
     ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
     ctx.strokeStyle=p.edge;ctx.lineWidth=path.width+38;ctx.globalAlpha=.72;ctx.stroke();
     ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));

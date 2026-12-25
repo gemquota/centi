@@ -49,3 +49,13 @@ test("each region has a distinct underground cavern biome profile",()=>{
  assert.equal(new Set(profiles.map(p=>p.flora)).size,4);
  assert.ok(profiles.every(p=>p.ceiling>=1900));
 });
+
+test("Crownfall opens in a four-times chamber and the Outer Ward has a defensive ring",()=>{
+ const crownfall=getRpgTunnelMap({id:"crownfall",exits:[{side:"south",to:"palaceward"}]},1400);
+ assert.equal(crownfall.hub.radius,396);
+ const ward=getRpgTunnelMap({id:"palaceward",exits:[{side:"north",to:"crownfall"},{side:"south",to:"rootwild"}]},1400);
+ assert.equal(ward.paths.filter(path=>path.gate).length,2);
+ assert.ok(ward.paths.some(path=>path.ring));
+ assert.equal(ward.defensiveRings.length,2);
+ assert.ok(ward.chambers.length>=5);
+});

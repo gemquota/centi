@@ -56,9 +56,9 @@ function buildMap(zone, halfExtent) {
     paths.push({id:"palaceward:outer-breach",points:[{x:0,y:ring},{x:halfExtent*.16,y:ring*.78},{x:halfExtent*.12,y:outerRadius*.92},south],width:330*detailScale,gate:"south"});
     const quarters=[
       {id:"aviary",name:"Broken Aviary",x:-ring*.55,y:-ring*.72,radius:170},
-      {id:"mason",name:"Mason's Court",x:ring*.90,y:0,radius:202},
-      {id:"muster",name:"The Old Muster",x:0,y:ring*.90,radius:218},
-      {id:"barracks",name:"West Barracks",x:-ring*.90,y:0,radius:204},
+      {id:"mason",name:"Mason's Court",x:ring*.94,y:0,radius:202},
+      {id:"muster",name:"The Old Muster",x:0,y:ring*.94,radius:218},
+      {id:"barracks",name:"West Barracks",x:-ring*.94,y:0,radius:204},
       {id:"gallery",name:"Collapsed Gallery",x:ring*.55,y:-ring*.72,radius:164},
       {id:"cistern",name:"Dry Cistern",x:ring*.64,y:ring*.64,radius:172}
     ];

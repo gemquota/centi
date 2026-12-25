@@ -11112,13 +11112,13 @@ function rpgRenderZones(){const host=document.getElementById("rpg-zone-list");ho
 function rpgRenderTalents(){const host=document.getElementById("rpg-talent-list");host.innerHTML="";for(const t of RPG_TALENTS){const rank=rpgState.talents[t.id]||0,card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+t.branch+" · "+t.name+"</strong><small>"+t.desc+"<br>Rank "+rank+" / "+t.max+"</small>";const b=document.createElement("button");b.textContent=rank>=t.max?"MAX RANK":"UNLOCK · 1 POINT";b.disabled=rank>=t.max||rpgState.skillPoints<1;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before applying talents");return}rpgState.skillPoints--;rpgState.talents[t.id]=rank+1;t.apply(p);rpgSave();rpgRenderTalents();rpgRefresh();rpgToast(t.name+" upgraded")});card.appendChild(b);host.appendChild(card)}}
 function rpgRenderSpecs(){const host=document.getElementById("rpg-spec-list");host.innerHTML="";for(const s of RPG_SPECS){const card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+s.name+"</strong><small>"+s.desc+"</small>";const b=document.createElement("button");b.textContent=rpgState.spec===s.id?"ACTIVE":rpgState.spec?"SPECIALISATION LOCKED":"CHOOSE DOCTRINE";b.disabled=!!rpgState.spec;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before choosing");return}s.apply(p);rpgState.spec=s.id;rpgSave();rpgRenderSpecs();rpgToast(s.name+" specialisation chosen")});card.appendChild(b);host.appendChild(card)}}
 let rpgTransitionUntil=0,rpgGateNoticeAt=0;
-function rpgGatePosition(side){const d=ARENA.squareHalf*.82;return{x:ARENA.cx+(side==="east"?d:side==="west"?-d:0),y:ARENA.cy+(side==="south"?d:side==="north"?-d:0)}}
+function rpgGatePosition(side){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(zone?.id==="palaceward"){const inner=ARENA.squareHalf*.38,outer=ARENA.squareHalf*.58;return{x:ARENA.cx,y:ARENA.cy+(side==="south"?outer:side==="north"?-inner:0)}}const d=ARENA.squareHalf*.82;return{x:ARENA.cx+(side==="east"?d:side==="west"?-d:0),y:ARENA.cy+(side==="south"?d:side==="north"?-d:0)}}
 function rpgEnterZone(id,entrySide=null){
   const zone=RPG_ZONES.find(z=>z.id===id);if(!zone||rpgState.level<zone.unlock)return;
   const p=centipedes.find(c=>c.isPlayer);if(!p){rpgToast("Player organism unavailable");return}
   for(const c of centipedes){if(c!==p){c.dead=true;c.releaseBackMount?.(false)}}
   centipedes=[p];meatChunks=[];fruitPods=[];
-  const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,id==="palaceward"?.48:.60):{x:0,y:0};
+  const entry=entrySide?zoneEntryPoint(entrySide,ARENA.squareHalf,id==="palaceward"?.42:.60):{x:0,y:0};
   const start=id==="crownfall"?{x:0,y:0}:entry;
   p.x=ARENA.cx+start.x;p.y=ARENA.cy+start.y;p.vx=0;p.vy=0;p.vz=0;p.z=0;p.dead=false;
   p.rpgFaction="centipede-kingdom";p.currentHp=p.maxHealth;p.health=1;p.lockedTarget=null;p.isAutoNavigating=false;p.moveWaypoint=null;selectedFighter=p;

@@ -9271,7 +9271,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     const floorEdge = new THREE.Mesh(new THREE.RingGeometry(ARENA.squareHalf*.96,ARENA.squareHalf*1.16,64),rimMat);
     floorEdge.rotation.x=-Math.PI/2;floorEdge.position.y=-4;group.add(floorEdge);
 
-    // 3D passage floors and shoulders use the exact 2D tunnel control points.
+    // Palace defensive walls are separate 3D structures, with deliberate breaches
+    // at the inner and outer gates so the ring remains traversable.
     const corridorColor = new THREE.Color(profile.floor).lerp(new THREE.Color(profile.edge),.24);
     const corridorMat = new THREE.MeshStandardMaterial({color:corridorColor,roughness:.9});
     const wallMat = new THREE.MeshStandardMaterial({color:profile.edge,roughness:1});
@@ -9291,6 +9292,19 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
           shoulder.position.set(midX+nx*side*(width*.5+8),26,midZ+nz*side*(width*.5+8));
           shoulder.rotation.y=angle;shoulder.castShadow=true;group.add(shoulder);
         }
+      }
+    }
+
+    if(map.defensiveRings){
+      const rampartMat=new THREE.MeshStandardMaterial({color:profile.edge,roughness:.98,side:THREE.DoubleSide});
+      for(const wall of map.defensiveRings){
+        const gap=.20;
+        for(const start of [Math.PI/2+gap,Math.PI*1.5+gap]){
+          const arc=new THREE.Mesh(new THREE.CylinderGeometry(wall.radius+wall.width*.5,wall.radius+wall.width*.5,260,48,1,true,start,Math.PI-2*gap),rampartMat);
+          arc.position.y=118;arc.castShadow=true;arc.receiveShadow=true;group.add(arc);
+        }
+        const crown=new THREE.Mesh(new THREE.TorusGeometry(wall.radius+wall.width*.5,wall.width*.22,6,96),rimMat);
+        crown.rotation.x=Math.PI/2;crown.position.y=248;group.add(crown);
       }
     }
 

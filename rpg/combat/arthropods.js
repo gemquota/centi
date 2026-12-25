@@ -24,7 +24,6 @@ export function applyRpgArthropodMorphology(entity, speciesId) {
     entity.segments[i].armor=(entity.segments[i].armor||1)*(1+form.armor);
   }
   entity.legs=entity.legs.filter(leg=>leg.segIndex%form.legStride===0);
-  entity.mass*=form.size;
   entity.maxHealth*=form.defense;
   entity.currentHp=entity.maxHealth;
   return entity;

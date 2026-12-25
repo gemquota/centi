@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { RPG_ZONES, registerRpgZone } from "../rpg/zones/registry.js";
 
 test("RPG zone registry exposes the starter regions", () => {
-  assert.deepEqual(RPG_ZONES.map(zone => zone.id), ["crownfall", "rootwild", "glassfen", "ironhollow", "palegrave"]);
+  assert.deepEqual(RPG_ZONES.map(zone => zone.id), ["crownfall", "palaceward", "rootwild", "glassfen", "ironhollow", "palegrave"]);
   assert.equal(RPG_ZONES[0].tag, "Occupied royal seat");
+  assert.equal(RPG_ZONES[1].name, "The Outer Ward");
+  assert.match(RPG_ZONES[1].desc, /between the palace inner and outer walls/);
   assert.match(RPG_ZONES[0].desc, /Grasshopper Dominion/);
   assert.ok(RPG_ZONES.every(zone => Object.isFrozen(zone) && Object.isFrozen(zone.foes)));
 });

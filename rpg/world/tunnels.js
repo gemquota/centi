@@ -35,7 +35,7 @@ function buildMap(zone, halfExtent) {
     ];
     for(const [i,chamber] of galleries.entries()){
       chambers.push(chamber);
-      const from=i===0?{x:-170*scale,y:40*scale}:i===1?{x:170*scale,y:120*scale}:{x:-40*scale,y:460*scale};
+      const from=i===0?{x:-170*scale,y:40*scale}:i===1?{x:170*scale,y:120*scale}:{x:38*scale,y:590*scale};
       paths.push({id:"crownfall:side-gallery:"+i,points:[from,{x:chamber.x*.68,y:chamber.y*.68},chamber],width:(190+i*12)*detailScale,branch:true});
       resources.push({id:"crownfall:cache:"+i,x:chamber.x+22*scale,y:chamber.y-18*scale,radius:22*detailScale,kind:["relic","ore","fruit"][i],poi:true});
     }
@@ -50,16 +50,16 @@ function buildMap(zone, halfExtent) {
     for(let i=0;i<=64;i++){const a=-Math.PI/2+i*Math.PI*2/64;ringPoints.push({x:Math.cos(a)*ring,y:Math.sin(a)*ring});}
     paths.push({id:"palaceward:processional-circuit",points:ringPoints,width:176*detailScale,ring:true});
     const north={x:0,y:-innerRadius},south={x:0,y:outerRadius};
-    const hub={x:0,y:-halfExtent*.50,radius:166*detailScale,name:"Inner Gate Vestibule"};
+    const hub={x:0,y:-halfExtent*.42,radius:132*detailScale,name:"Inner Gate Vestibule"};
     chambers[0]=hub;
     paths.push({id:"palaceward:inner-gate",points:[hub,{x:0,y:-halfExtent*.42},north],width:310*detailScale,gate:"north"});
     paths.push({id:"palaceward:outer-breach",points:[{x:0,y:ring},{x:halfExtent*.16,y:ring*.78},{x:halfExtent*.12,y:outerRadius*.92},south],width:330*detailScale,gate:"south"});
     const quarters=[
-      {id:"aviary",name:"Broken Aviary",x:0,y:-ring*.90,radius:190},
+      {id:"aviary",name:"Broken Aviary",x:-ring*.55,y:-ring*.72,radius:170},
       {id:"mason",name:"Mason's Court",x:ring*.90,y:0,radius:202},
       {id:"muster",name:"The Old Muster",x:0,y:ring*.90,radius:218},
       {id:"barracks",name:"West Barracks",x:-ring*.90,y:0,radius:204},
-      {id:"gallery",name:"Collapsed Gallery",x:-ring*.64,y:-ring*.64,radius:164},
+      {id:"gallery",name:"Collapsed Gallery",x:ring*.55,y:-ring*.72,radius:164},
       {id:"cistern",name:"Dry Cistern",x:ring*.64,y:ring*.64,radius:172}
     ];
     for(const [i,q] of quarters.entries()){

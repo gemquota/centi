@@ -8,7 +8,8 @@ const SIDE = { east:[1,0], west:[-1,0], north:[0,-1], south:[0,1] };
 
 function buildMap(zone, halfExtent) {
   const scale = halfExtent / 1400;
-  const hub = { x:0, y:0, radius:(zone.id==="crownfall"?304:zone.id==="palaceward"?520:228)*scale, name:zone.id==="crownfall"?"Inner Wall Refuge":zone.id==="palaceward"?"Outer Ward":"Heart Chamber" };
+  const detailScale = Math.min(1.25, scale);
+  const hub = { x:0, y:0, radius:(zone.id==="crownfall"?396*scale:zone.id==="palaceward"?520*detailScale:228*detailScale), name:zone.id==="crownfall"?"Inner Wall Refuge":zone.id==="palaceward"?"Outer Ward":"Heart Chamber" };
   const paths = [];
   const chambers = [hub];
   const resources = [];
@@ -23,16 +24,16 @@ function buildMap(zone, halfExtent) {
   if(zone.id==="palaceward"){
     const ring=halfExtent*.48, ringPoints=[];
     for(let i=0;i<=16;i++){const a=-Math.PI/2+i*Math.PI*2/16;ringPoints.push({x:Math.cos(a)*ring,y:Math.sin(a)*ring});}
-    paths.push({id:"palaceward:outer-wall-walk",points:ringPoints,width:420*scale,ring:true});
+    paths.push({id:"palaceward:outer-wall-walk",points:ringPoints,width:420*detailScale,ring:true});
     const north={x:0,y:-halfExtent*.90},south={x:0,y:halfExtent*.90};
-    paths.push({id:"palaceward:inner-gate",points:[hub,{x:-halfExtent*.12,y:-halfExtent*.18},{x:0,y:-ring},north],width:360*scale,gate:"north"});
-    paths.push({id:"palaceward:outer-breach",points:[hub,{x:halfExtent*.16,y:halfExtent*.20},{x:0,y:ring},south],width:390*scale,gate:"south"});
+    paths.push({id:"palaceward:inner-gate",points:[hub,{x:-halfExtent*.12,y:-halfExtent*.18},{x:0,y:-ring},north],width:360*detailScale,gate:"north"});
+    paths.push({id:"palaceward:outer-breach",points:[hub,{x:halfExtent*.16,y:halfExtent*.20},{x:0,y:ring},south],width:390*detailScale,gate:"south"});
     for(const [i,a] of [-2.25,-.85,.35,1.95].entries()){
       const x=Math.cos(a)*ring*.76,y=Math.sin(a)*ring*.76;
-      chambers.push({x,y,radius:(250+(i%2)*60)*scale,name:["Collapsed Gallery","Mason's Court","Broken Aviary","The Old Muster"][i]});
-      resources.push({id:"palaceward:cache:"+i,x:x+35*scale,y:y-22*scale,radius:24*scale,kind:["relic","ore","shard","root"][i],poi:true});
+      chambers.push({x,y,radius:(250+(i%2)*60)*detailScale,name:["Collapsed Gallery","Mason's Court","Broken Aviary","The Old Muster"][i]});
+      resources.push({id:"palaceward:cache:"+i,x:x+35*scale,y:y-22*scale,radius:24*detailScale,kind:["relic","ore","shard","root"][i],poi:true});
     }
-    resources.push({id:"palaceward:wall-cache",x:ring*.35,y:-ring*.25,radius:26*scale,kind:"relic",poi:true});
+    resources.push({id:"palaceward:wall-cache",x:ring*.35,y:-ring*.25,radius:26*detailScale,kind:"relic",poi:true});
     return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),defensiveRings:Object.freeze([{radius:ring*.78,width:42*scale,kind:"inner"},{radius:ring*1.18,width:64*scale,kind:"outer"}])});
   }
   for (const [index, exit] of (zone.exits || []).entries()) {
@@ -45,17 +46,17 @@ function buildMap(zone, halfExtent) {
     const p1 = {x:dx*halfExtent*.22 + -dy*halfExtent*(.13+.025*profile)*side, y:dy*halfExtent*.22 + dx*halfExtent*(.13+.025*profile)*side};
     const p2 = {x:dx*halfExtent*.47 + -dy*halfExtent*(.04+.075*side)*side, y:dy*halfExtent*.47 + dx*halfExtent*(.04+.075*side)*side};
     const p3 = {x:dx*halfExtent*.72 + -dy*halfExtent*(.15-.035*profile)*side, y:dy*halfExtent*.72 + dx*halfExtent*(.15-.035*profile)*side};
-    const routeWidth = (228 + (index%3)*26)*scale;
+    const routeWidth = (228 + (index%3)*26)*detailScale;
     paths.push({id:zone.id+":route:"+exit.side, points:[hub,p1,p2,p3,end], width:routeWidth, gate:exit.side});
     const mid = {x:p1.x*.35+p2.x*.65, y:p1.y*.35+p2.y*.65};
     const spur = {x:mid.x + -dy*halfExtent*(.18+.025*(index%2))*side, y:mid.y + dx*halfExtent*(.18+.025*(index%2))*side};
-    const branchWidth = (142 + (index%2)*22)*scale;
+    const branchWidth = (142 + (index%2)*22)*detailScale;
     paths.push({id:zone.id+":alcove:"+index, points:[mid,spur], width:branchWidth, branch:true});
-    chambers.push({x:spur.x,y:spur.y,radius:(128+(index%3)*12)*scale,name:index===0?"Glow Nest":"Old Burrow"});
+    chambers.push({x:spur.x,y:spur.y,radius:(128+(index%3)*12)*detailScale,name:index===0?"Glow Nest":"Old Burrow"});
     const t = .46;
-    resources.push({id:zone.id+":cache:"+index,x:p1.x*(1-t)+p2.x*t,y:p1.y*(1-t)+p2.y*t,radius:22*scale,kind:["fruit","root","ore","relic"][index%4],poi:true});
+    resources.push({id:zone.id+":cache:"+index,x:p1.x*(1-t)+p2.x*t,y:p1.y*(1-t)+p2.y*t,radius:22*detailScale,kind:["fruit","root","ore","relic"][index%4],poi:true});
   }
-  resources.push({id:zone.id+":heart-cache",x:hub.x+52*scale,y:hub.y+74*scale,radius:23*scale,kind:zone.id==="rootwild"?"fruit":zone.id==="glassfen"?"pool":zone.id==="ironhollow"?"ore":"shard",poi:true});
+  resources.push({id:zone.id+":heart-cache",x:hub.x+52*scale,y:hub.y+74*scale,radius:23*detailScale,kind:zone.id==="rootwild"?"fruit":zone.id==="glassfen"?"pool":zone.id==="ironhollow"?"ore":"shard",poi:true});
   return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette)});
 }
 

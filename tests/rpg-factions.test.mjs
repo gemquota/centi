@@ -32,3 +32,10 @@ test("dead, missing and self targets are never engageable", () => {
   assert.equal(canRpgEngage(player, {...hopper,dead:true}, "crownfall"), false);
   assert.equal(canRpgEngage(null, hopper, "crownfall"), false);
 });
+
+test("Outer Ward fauna may attack the player but not allied centipedes",()=>{
+ const player={rpgFaction:"centipede-kingdom"},bug={rpgFaction:"arthropod-wild"},ally={rpgFaction:"centipede-kingdom"};
+ assert.equal(canRpgEngage(player,bug,"palaceward"),true);
+ assert.equal(canRpgEngage(player,ally,"palaceward"),false);
+ assert.equal(canRpgEngage(bug,{rpgFaction:"arthropod-wild"},"palaceward"),false);
+});

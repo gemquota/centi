@@ -21,21 +21,69 @@ function buildMap(zone, halfExtent) {
     palegrave:{floor:"#252136",wall:"#100f1d",edge:"#7770a9",glow:"#c9baff",accent:"#e2d9ff"}
   }[zone.id] || {floor:"#172d27",wall:"#091711",edge:"#527b57",glow:"#8bdc91",accent:"#b6d88b"};
 
-  if(zone.id==="palaceward"){
-    // A genuinely traversable annular district between the palace walls.
-    const innerRadius=halfExtent*.34, outerRadius=halfExtent*.78, ring=(innerRadius+outerRadius)*.5, ringPoints=[];
-    for(let i=0;i<=32;i++){const a=-Math.PI/2+i*Math.PI*2/32;ringPoints.push({x:Math.cos(a)*ring,y:Math.sin(a)*ring});}
-    paths.push({id:"palaceward:ward-circuit",points:ringPoints,width:(outerRadius-innerRadius)*.78,ring:true});
-    const north={x:0,y:-innerRadius},south={x:0,y:outerRadius};
-    paths.push({id:"palaceward:inner-gate",points:[hub,{x:-halfExtent*.08,y:-halfExtent*.50},north],width:360*detailScale,gate:"north"});
-    paths.push({id:"palaceward:outer-breach",points:[{x:0,y:ring},{x:halfExtent*.22,y:ring*.78},{x:halfExtent*.18,y:outerRadius*.92},south],width:390*detailScale,gate:"south"});
-    for(const [i,a] of [-2.35,-.85,.55,2.05].entries()){
-      const x=Math.cos(a)*ring,y=Math.sin(a)*ring;
-      chambers.push({x,y,radius:(178+(i%2)*24)*detailScale,name:["Collapsed Gallery","Mason's Court","Broken Aviary","The Old Muster"][i]});
-      resources.push({id:"palaceward:cache:"+i,x:x+35*scale,y:y-22*scale,radius:24*detailScale,kind:["relic","ore","shard","root"][i],poi:true});
+  if(zone.id==="crownfall"){
+    // A single, oversized refuge chamber cut into the palace's inner curtain wall.
+    const innerWallRadius=590*scale, route=[
+      {x:0,y:0},{x:92*scale,y:310*scale},{x:38*scale,y:590*scale},
+      {x:-74*scale,y:850*scale},{x:42*scale,y:1090*scale},{x:0,y:halfExtent*.90}
+    ];
+    paths.push({id:"crownfall:breach-tunnel",points:route,width:318*detailScale,gate:"south"});
+    const galleries=[
+      {x:-520*scale,y:-110*scale,radius:178*detailScale,name:"Collapsed Gallery"},
+      {x:520*scale,y:115*scale,radius:188*detailScale,name:"Royal Armoury"},
+      {x:-390*scale,y:560*scale,radius:148*detailScale,name:"Sentry Niche"}
+    ];
+    for(const [i,chamber] of galleries.entries()){
+      chambers.push(chamber);
+      const from=i===0?{x:-170*scale,y:40*scale}:i===1?{x:170*scale,y:120*scale}:{x:38*scale,y:590*scale};
+      paths.push({id:"crownfall:side-gallery:"+i,points:[from,{x:chamber.x*.68,y:chamber.y*.68},chamber],width:(190+i*12)*detailScale,branch:true});
+      resources.push({id:"crownfall:cache:"+i,x:chamber.x+22*scale,y:chamber.y-18*scale,radius:22*detailScale,kind:["relic","ore","fruit"][i],poi:true});
     }
-    resources.push({id:"palaceward:wall-cache",x:ring*.22,y:-ring*.34,radius:26*detailScale,kind:"relic",poi:true});
-    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),walkableRegions:Object.freeze([{kind:"annulus",innerRadius,outerRadius,center:Object.freeze({x:0,y:0})}]),defensiveRings:Object.freeze([{radius:innerRadius,width:64*scale,kind:"inner"},{radius:outerRadius,width:78*scale,kind:"outer"}])});
+    resources.push({id:"crownfall:refuge-cache",x:180*scale,y:210*scale,radius:24*detailScale,kind:"relic",poi:true});
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette),defensiveRings:Object.freeze([{radius:innerWallRadius,width:54*scale,kind:"inner",gates:["south"]}]),obstacles:Object.freeze([{x:-650*scale,y:390*scale,radius:72*scale,kind:"rubble"},{x:640*scale,y:-260*scale,radius:68*scale,kind:"rubble"}])});
+  }
+  if(zone.id==="palaceward"){
+    // A bespoke district map, not a procedural spoke pattern: two broken
+    // concentric ramparts enclose a broad ward with six named quarters.
+    const innerRadius=halfExtent*.34,outerRadius=halfExtent*.78,ring=(innerRadius+outerRadius)*.5;
+    const ringPoints=[];
+    for(let i=0;i<=64;i++){const a=-Math.PI/2+i*Math.PI*2/64;ringPoints.push({x:Math.cos(a)*ring,y:Math.sin(a)*ring});}
+    paths.push({id:"palaceward:processional-circuit",points:ringPoints,width:176*detailScale,ring:true});
+    const north={x:0,y:-innerRadius},south={x:0,y:outerRadius};
+    const hub={x:0,y:-halfExtent*.42,radius:112*detailScale,name:"Inner Gate Vestibule"};
+    chambers[0]=hub;
+    paths.push({id:"palaceward:inner-gate",points:[hub,{x:0,y:-halfExtent*.42},north],width:310*detailScale,gate:"north"});
+    paths.push({id:"palaceward:outer-breach",points:[{x:0,y:ring},{x:halfExtent*.16,y:ring*.78},{x:halfExtent*.12,y:outerRadius*.92},south],width:330*detailScale,gate:"south"});
+    const quarters=[
+      {id:"aviary",name:"Broken Aviary",x:-ring*.55,y:-ring*.72,radius:170},
+      {id:"mason",name:"Mason's Court",x:ring*.94,y:0,radius:202},
+      {id:"muster",name:"The Old Muster",x:0,y:ring*.94,radius:218},
+      {id:"barracks",name:"West Barracks",x:-ring*.94,y:0,radius:204},
+      {id:"gallery",name:"Collapsed Gallery",x:ring*.55,y:-ring*.72,radius:164},
+      {id:"cistern",name:"Dry Cistern",x:ring*.64,y:ring*.64,radius:172}
+    ];
+    for(const [i,q] of quarters.entries()){
+      const chamber={x:q.x,y:q.y,radius:q.radius*detailScale,name:q.name};
+      chambers.push(chamber);
+      const angle=Math.atan2(q.y,q.x),onRing={x:Math.cos(angle)*ring,y:Math.sin(angle)*ring};
+      paths.push({id:"palaceward:quarter-route:"+q.id,points:[onRing,{x:(onRing.x+q.x)*.5,y:(onRing.y+q.y)*.5},q],width:(142+(i%2)*18)*detailScale,branch:true});
+      resources.push({id:"palaceward:cache:"+q.id,x:q.x+34*scale,y:q.y-26*scale,radius:23*detailScale,kind:["relic","ore","shard","root","fruit","pool"][i],poi:true});
+    }
+    const obstacles=[
+      {x:-innerRadius-90*scale,y:-210*scale,radius:58*scale,kind:"fallen-tower"},
+      {x:innerRadius+90*scale,y:180*scale,radius:66*scale,kind:"fallen-tower"},
+      {x:-outerRadius+120*scale,y:360*scale,radius:72*scale,kind:"barricade"},
+      {x:outerRadius-120*scale,y:-350*scale,radius:64*scale,kind:"barricade"},
+      {x:-330*scale,y:outerRadius-110*scale,radius:48*scale,kind:"rubble"},
+      {x:380*scale,y:-outerRadius+120*scale,radius:52*scale,kind:"rubble"}
+    ];
+    const spawns=Object.freeze({
+      scarab:Object.freeze({x:650*scale,y:-430*scale}),
+      mantis:Object.freeze({x:760*scale,y:260*scale}),
+      roach:Object.freeze({x:-760*scale,y:180*scale}),
+      spider:Object.freeze({x:-500*scale,y:620*scale})
+    });
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),walkableRegions:Object.freeze([{kind:"annulus",innerRadius:innerRadius+32*scale,outerRadius:outerRadius-39*scale,center:Object.freeze({x:0,y:0})}]),defensiveRings:Object.freeze([{radius:innerRadius,width:64*scale,kind:"inner",gates:["north"]},{radius:outerRadius,width:78*scale,kind:"outer",gates:["south"]}]),obstacles:Object.freeze(obstacles.map(Object.freeze)),spawns});
   }
   for (const [index, exit] of (zone.exits || []).entries()) {
     const [dx,dy] = SIDE[exit.side] || [1,0];
@@ -76,6 +124,10 @@ function closestOnSegment(x,y,a,b) {
 
 export function resolveRpgTunnelPosition(zone,x,y,bodyRadius=18,halfExtent=1400) {
   const map=getRpgTunnelMap(zone,halfExtent);
+  for(const obstacle of map.obstacles||[]){
+    const dx=x-obstacle.x,dy=y-obstacle.y,d=Math.hypot(dx,dy),limit=obstacle.radius+bodyRadius;
+    if(d<limit){const nx=d>1e-6?dx/d:1,ny=d>1e-6?dy/d:0;return{x:obstacle.x+nx*(limit+1),y:obstacle.y+ny*(limit+1),collided:true};}
+  }
   for(const chamber of map.chambers) {
     const dx=x-chamber.x,dy=y-chamber.y,d=Math.hypot(dx,dy),limit=chamber.radius-bodyRadius;
     if(d<=limit)return {x,y,collided:false};
@@ -117,6 +169,15 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
     const xs=path.points.map(v=>v.x),ys=path.points.map(v=>v.y);
     if(Math.max(...xs)<bounds.minX-300||Math.min(...xs)>bounds.maxX+300||Math.max(...ys)<bounds.minY-300||Math.min(...ys)>bounds.maxY+300)continue;
     ctx.lineCap="round";ctx.lineJoin="round";
+    if(path.ring){
+      ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
+      ctx.strokeStyle=p.edge;ctx.lineWidth=path.width+14;ctx.globalAlpha=.42;ctx.stroke();
+      ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
+      ctx.strokeStyle=p.floor;ctx.lineWidth=path.width;ctx.globalAlpha=.72;ctx.stroke();
+      ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
+      ctx.strokeStyle=p.accent;ctx.lineWidth=4;ctx.globalAlpha=.5;ctx.setLineDash([24,32]);ctx.stroke();ctx.setLineDash([]);
+      continue;
+    }
     ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
     ctx.strokeStyle=p.edge;ctx.lineWidth=path.width+38;ctx.globalAlpha=.72;ctx.stroke();
     ctx.beginPath();path.points.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));
@@ -139,7 +200,23 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
       }
     }
   }
-  if(map.defensiveRings){for(const wall of map.defensiveRings){ctx.globalAlpha=.94;ctx.strokeStyle=wall.kind==="inner"?"#9a8668":"#786c58";ctx.lineWidth=wall.width;ctx.setLineDash(wall.kind==="inner"?[42,18]:[70,22]);ctx.beginPath();ctx.arc(0,0,wall.radius,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=.3;ctx.strokeStyle="#d8c5a0";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,wall.radius,0,Math.PI*2);ctx.stroke();}}
+  if(map.defensiveRings){for(const wall of map.defensiveRings){
+    const gap=.20,gates=wall.gates||[],segments=[];
+    if(gates.includes("north")&&gates.includes("south"))segments.push([-Math.PI/2+gap,Math.PI/2-gap],[Math.PI/2+gap,Math.PI*1.5-gap]);
+    else if(gates.includes("north"))segments.push([-Math.PI/2+gap,Math.PI*1.5-gap]);
+    else if(gates.includes("south"))segments.push([Math.PI/2+gap,Math.PI*2.5-gap]);
+    else segments.push([0,Math.PI*2]);
+    for(const [start,end] of segments){
+      ctx.globalAlpha=.94;ctx.strokeStyle=wall.kind==="inner"?"#b19a76":"#786c58";ctx.lineWidth=wall.width;ctx.setLineDash(wall.kind==="inner"?[42,18]:[70,22]);ctx.beginPath();ctx.arc(0,0,wall.radius,start,end);ctx.stroke();ctx.setLineDash([]);
+      ctx.globalAlpha=.3;ctx.strokeStyle="#d8c5a0";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,wall.radius,start,end);ctx.stroke();
+    }
+  }}
+  for(const obstacle of map.obstacles||[]){
+    ctx.save();ctx.translate(obstacle.x,obstacle.y);ctx.rotate((obstacle.x-obstacle.y)*.001);
+    ctx.globalAlpha=.96;ctx.fillStyle=obstacle.kind==="fallen-tower"?"#51483e":"#65584a";ctx.strokeStyle="#b09a7a";ctx.lineWidth=7;
+    ctx.beginPath();ctx.moveTo(-obstacle.radius*.9,-obstacle.radius*.55);ctx.lineTo(-obstacle.radius*.35,-obstacle.radius);ctx.lineTo(obstacle.radius*.82,-obstacle.radius*.62);ctx.lineTo(obstacle.radius,obstacle.radius*.38);ctx.lineTo(obstacle.radius*.18,obstacle.radius*.9);ctx.lineTo(-obstacle.radius,obstacle.radius*.48);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle="rgba(24,22,20,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-obstacle.radius*.35,-obstacle.radius*.5);ctx.lineTo(obstacle.radius*.3,obstacle.radius*.48);ctx.stroke();ctx.restore();
+  }
   for(const chamber of map.chambers){
     ctx.globalAlpha=.9;ctx.fillStyle=p.floor;ctx.strokeStyle=p.edge;ctx.lineWidth=12;
     ctx.beginPath();ctx.arc(chamber.x,chamber.y,chamber.radius,0,Math.PI*2);ctx.fill();ctx.stroke();

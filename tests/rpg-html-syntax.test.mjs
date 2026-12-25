@@ -17,6 +17,8 @@ test("RPG module script parses as JavaScript",()=>{
 test("Centi Wilds layout and Crownfall opening contracts stay intact",()=>{
  const html=readFileSync(new URL("../rpg.html",import.meta.url),"utf8");
  assert.match(html,/initRpgLayout\(\)/,"movable and hideable HUD manager exists");
+ assert.match(html,/id="rpg-world-overview"/,"world map has a regional route graph");
+ assert.match(html,/function rpgRenderWorldOverview\(/,"regional route graph renderer exists");
  assert.match(html,/id="rpg-zone-map"/,"world map has a dedicated rendered map surface");
  assert.match(html,/function rpgRenderZoneMap\(/,"world map renderer exists");
  assert.match(html,/rpgMapLastDraw>420/,"open map refreshes live entity positions");

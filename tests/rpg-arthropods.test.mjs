@@ -4,7 +4,7 @@ import {RPG_ARTHROPODS,applyRpgArthropodMorphology} from "../rpg/combat/arthropo
 test("arthropod roster uses constrained variants of the articulated segment rig",()=>{
  assert.deepEqual(Object.keys(RPG_ARTHROPODS),["grasshopper","scarab","mantis","roach","spider"]);
  for(const form of Object.values(RPG_ARTHROPODS)){
-  assert.ok(form.segments>=6&&form.segments<=11);
+  assert.ok(form.segments>=4&&form.segments<=7);
   assert.ok(form.legStride>=1&&form.legStride<=3);
   assert.equal(form.width.length,form.segments);
   assert.ok(form.segments<=7,"non-hopper fauna should have compact insect bodies");

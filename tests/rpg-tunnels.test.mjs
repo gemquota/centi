@@ -44,9 +44,9 @@ test("tunnel resources can be found by proximity",()=>{
 test("each region has a distinct underground cavern biome profile",()=>{
  const ids=["palaceward","rootwild","glassfen","ironhollow","palegrave"];
  const profiles=ids.map(id=>getRpgCavernProfile(id));
- assert.equal(new Set(profiles.map(p=>p.name)).size,4);
- assert.equal(new Set(profiles.map(p=>p.floor)).size,4);
- assert.equal(new Set(profiles.map(p=>p.flora)).size,4);
+ assert.equal(new Set(profiles.map(p=>p.name)).size,5);
+ assert.equal(new Set(profiles.map(p=>p.floor)).size,5);
+ assert.equal(new Set(profiles.map(p=>p.flora)).size,5);
  assert.ok(profiles.every(p=>p.ceiling>=1900));
 });
 

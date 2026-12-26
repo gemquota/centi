@@ -18,12 +18,13 @@ test("scorpion tail and pincer forks are represented as branches",()=>{
   assert.equal(a.appendages[0].kind,"tail");
   const forked=addAnatomyFork(a,{id:"extra-claw",parent:"body-2",kind:"pincer",side:-1,joints:4});
   assert.equal(forked.forks.length,3);
+  assert.ok(compileAppendageChains(forked).some(chain=>chain.id==="extra-claw"));
 });
 test("segment count and dimensions are editable but bounded",()=>{
   let a=resizeAnatomyBody(createArthropodAnatomy("grasshopper"),9);
   a=setAnatomyDimension(a,"body.segments.1.width",1.7);
   assert.equal(a.body.segments.length,9);assert.equal(a.body.segments[1].width,1.7);
-  assert.throws(()=>resizeAnatomyBody(a,100),RangeError);
+  assert.equal(resizeAnatomyBody(a,100).body.segments.length,64);
 });
 test("invalid appendage parents and broken segment ancestry are rejected",()=>{
   const a=createArthropodAnatomy("grasshopper");a.appendages.push({id:"bad",parent:"missing",joints:[{length:1,angle:0}]});

@@ -2173,6 +2173,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RPG_ZONES } from './rpg/zones/registry.js';
 import { canRpgEngage } from './rpg/combat/factions.js';
 import { RPG_ARTHROPODS, applyRpgArthropodMorphology } from './rpg/combat/arthropods.js';
+import { mountMorphologyEditor } from './rpg/morphology/editor.js';
 import { oppositeZoneSide, zoneEntryPoint } from './rpg/world/traversal.js';
 import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPosition, getRpgCavernProfile } from './rpg/world/tunnels.js';
 
@@ -11092,23 +11093,26 @@ function rpgCanEngage(a,b){
 }
 let rpgLastKills=STATS.kills;
 
-let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialEnemy=null;
+let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialAideSpoken=false,rpgTutorialAide=null,rpgTutorialEnemy=null;
 const RPG_TUTORIAL_STEPS=[
- {title:"Crownfall · The palace is breached",copy:"The Grasshopper Dominion has broken the royal wall. Your commander is dead. The quartermaster's aide has one usable field kit. Take the sword and shield, then get the survivors out.",ready:()=>!!rpgState.loadoutChosen,button:"Enter the battle"},
- {title:"Move through the courtyard",copy:"Drag on the left side of the screen. Keep moving: the breach is still open and the defenders are falling back.",ready:()=>rpgTutorialMove>150,button:"Continue"},
- {title:"Vault the fallen masonry",copy:"Use the prominent JUMP button above your main attack to clear rubble and broken palace fittings.",ready:()=>rpgTutorialJumped,button:"Continue"},
- {title:"Strike the invading line",copy:"Tap the primary attack button to use your equipped sword. The Grasshopper vanguard is pressing through the breach.",ready:()=>rpgTutorialAttacked,button:"Continue"},
- {title:"Hold behind your shield",copy:"Tap and hold GUARD to brace against the vanguard. A shield is for surviving the first impact, not decorating your carapace.",ready:()=>rpgTutorialGuarded,button:"Continue"},
+ {title:"Crownfall · Before the breach",copy:"The citadel is still standing, for the moment. Find the quartermaster's aide in the courtyard. The palace is full of centipedes, not people, and the aide has been trying to get the royal guard organised.",ready:()=>rpgTutorialAideSpoken,button:"Continue"},
+ {title:"The quartermaster's field kit",copy:"The aide has recovered a royal shortblade and a citadel buckler. Equip both before leaving the courtyard.",ready:()=>!!rpgState.loadoutChosen,button:"Continue"},
+ {title:"Learn to move",copy:"Drag the left movement control and explore the safe courtyard. The breach has not happened yet.",ready:()=>rpgTutorialMove>150,button:"Continue"},
+ {title:"Vault the fallen masonry",copy:"Use the prominent JUMP button above your main attack to clear the practice rubble.",ready:()=>rpgTutorialJumped,button:"Continue"},
+ {title:"The breach",copy:"The Grasshopper Dominion has broken the outer wall. The first raider is pushing through. Use your primary attack to drive it back.",ready:()=>rpgTutorialAttacked,button:"Continue"},
+ {title:"Hold behind your shield",copy:"Tap and hold GUARD to brace against the vanguard. Watch its approach and block the strike.",ready:()=>rpgTutorialGuarded,button:"Continue"},
  {title:"Break contact",copy:"Use DASH to cross the exposed courtyard and avoid being surrounded.",ready:()=>rpgTutorialDashed,button:"Continue"},
  {title:"Use your centipede technique",copy:"Try your special action once. Your inherited venom and close-range techniques remain available alongside the royal kit.",ready:()=>rpgTutorialSpecialed,button:"Continue"},
- {title:"Drive back the vanguard",copy:"Defeat the Grasshopper Vanguard. This is a retreat action, not a heroic last stand. The palace is lost; the kingdom is not.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Finish prologue"}
+ {title:"Drive back the vanguard",copy:"Defeat the single Grasshopper Vanguard. The palace position is lost; the kingdom is not. No endless enemy swarm.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Continue"},
+ {title:"Escape through the breach",copy:"Follow the long southern breach tunnel out of Crownfall. The evacuation route leads into the Outer Ward, where the next chapter begins.",ready:()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);return !!p&&p.y-ARENA.cy>900&&Math.abs(p.x-ARENA.cx)<520},button:"Complete prologue"}
 ];
 let rpgTutorialRenderKey="";
 function rpgTutorialRender(){
  const panel=document.getElementById("rpg-tutorial");if(!panel)return;
  if(rpgState.tutorialDone){panel.classList.remove("show");rpgTutorialRenderKey="done";return}
  const step=RPG_TUTORIAL_STEPS[rpgTutorialStep];if(!step)return;
- const equip=document.getElementById("rpg-tutorial-equip");if(equip)equip.style.display=rpgTutorialStep===0&&!rpgState.loadoutChosen?"inline-flex":"none";
+ const equip=document.getElementById("rpg-tutorial-equip");if(equip)equip.style.display=rpgTutorialStep===1&&!rpgState.loadoutChosen?"inline-flex":"none";
+ const talk=document.getElementById("rpg-tutorial-talk");if(talk)talk.style.display=rpgTutorialStep===0&&rpgTutorialAideNear()?"inline-flex":"none";
  const ready=!!step.ready(),key=rpgTutorialStep+":"+ready;
  if(key===rpgTutorialRenderKey)return;rpgTutorialRenderKey=key;
  panel.classList.add("show");
@@ -11133,19 +11137,32 @@ function rpgTutorialAdvance(){
   rpgState.tutorialDone=true;rpgSave();rpgAwardXP(110,"field guide completed");rpgTutorialRender();rpgToast("Field guide complete · the tunnels are yours");return;
  }
  rpgTutorialStep++;
- if(rpgTutorialStep===RPG_TUTORIAL_STEPS.length-1)rpgTutorialSpawnEnemy();
+ if(rpgTutorialStep===8)rpgTutorialSpawnEnemy();
  rpgTutorialRender();
 }
 function rpgTickTutorial(dt){
  if(rpgState.tutorialDone)return;
  const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;
+ rpgEnsureQuartermasterAide(p);
  if(!rpgTutorialLastPos)rpgTutorialLastPos={x:p.x,y:p.y};
  rpgTutorialMove+=Math.hypot(p.x-rpgTutorialLastPos.x,p.y-rpgTutorialLastPos.y);rpgTutorialLastPos={x:p.x,y:p.y};
  if((p.z||0)>8)rpgTutorialJumped=true;
  if(rpgTutorialStep===4&&rpgTutorialEnemy?.dead){/* combat objective satisfied */}
  rpgTutorialRender();
 }
+
+function rpgEnsureQuartermasterAide(player){
+ if(rpgState.tutorialDone||rpgState.zone!=="crownfall")return null;
+ if(rpgTutorialAide&&!rpgTutorialAide.dead&&centipedes.includes(rpgTutorialAide))return rpgTutorialAide;
+ const aide=new Centipede(nextId++,"Quartermaster's Aide",player.x+138,player.y+86,12,{hue:148,size:.92,attack:.2,defense:1.35,speed:.72,carnivory:0});
+ aide.rpgRole="quartermaster-aide";aide.rpgFaction="centipede-kingdom";aide.rpgProtected=true;aide.rpgPassive=true;aide.rpgAggroRadius=0;aide.traits.carnivory=0;
+ centipedes.push(aide);rpgTutorialAide=aide;return aide;
+}
+function rpgTutorialAideNear(){const p=centipedes.find(c=>c.isPlayer&&!c.dead),a=rpgTutorialAide;return !!p&&!!a&&!a.dead&&Math.hypot(a.x-p.x,a.y-p.y)<190}
+
 document.getElementById("rpg-tutorial-next").addEventListener("click",rpgTutorialAdvance);
+const rpgTalkBtn=document.createElement("button");rpgTalkBtn.id="rpg-tutorial-talk";rpgTalkBtn.textContent="SPEAK TO THE AIDE";rpgTalkBtn.style.marginRight="8px";rpgTalkBtn.style.display="none";document.querySelector("#rpg-tutorial .row").prepend(rpgTalkBtn);
+rpgTalkBtn.addEventListener("click",()=>{if(!rpgTutorialAideNear())return;rpgTutorialAideSpoken=true;const copy=document.getElementById("rpg-tutorial-copy");if(copy)copy.textContent=`The aide lowers their antennae in recognition. "The Dominion is massing beyond the outer wall. Take the royal shortblade and buckler. Learn the courtyard, then follow the breach south when it comes. I will get the survivors moving."`;rpgTutorialRender();rpgToast("Quartermaster's aide · field kit authorised")});
 const rpgEquipBtn=document.createElement("button");rpgEquipBtn.id="rpg-tutorial-equip";rpgEquipBtn.textContent="TAKE SWORD + SHIELD";rpgEquipBtn.style.marginRight="8px";document.querySelector("#rpg-tutorial .row").prepend(rpgEquipBtn);
 rpgEquipBtn.addEventListener("click",()=>{if(rpgState.loadoutChosen)return;const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;p.traits.attack=(p.traits.attack||1)*1.12;p.traits.defense=(p.traits.defense||1)*1.18;p.rpgWeapon="royal-shortblade";p.rpgShield="citadel-buckler";rpgState.loadoutChosen=true;rpgState.loadout="royal-sword-and-shield";rpgSave();rpgTutorialRender();rpgToast("Royal shortblade and buckler equipped")});
 document.getElementById("rpg-tutorial-skip").addEventListener("click",()=>{if(rpgTutorialEnemy)rpgTutorialEnemy.dead=true;rpgState.tutorialDone=true;rpgSave();rpgTutorialRender();rpgToast("Field guide skipped")});
@@ -11155,6 +11172,18 @@ document.getElementById("act-guard").addEventListener("pointerdown",()=>{rpgTuto
 document.getElementById("act-dash").addEventListener("pointerdown",()=>{rpgTutorialDashed=true},{capture:true});
 document.getElementById("act-special").addEventListener("pointerdown",()=>{rpgTutorialSpecialed=true},{capture:true});
 
+
+
+const rpgMorphologyEditor=mountMorphologyEditor({onApply:anatomy=>{
+ const player=centipedes.find(c=>c.isPlayer&&!c.dead);if(!player)return;
+ player.rpgAnatomy=anatomy;
+ player.rpgMorphology={...(player.rpgMorphology||{}),speciesId:anatomy.species,headForm:anatomy.species==="scorpion"?"scorpion":anatomy.species==="mantis"?"mantis":anatomy.species==="spider"?"weaver":anatomy.species==="scarab"?"scarab":anatomy.species==="roach"?"roach":"hopper",legStride:1,legSpan:anatomy.legs.span,custom:true};
+ const profile=anatomy.body.segments;for(let i=0;i<player.segments.length;i++){const source=profile[Math.min(profile.length-1,Math.floor(i/profile.length*profile.length))];if(source)player.segments[i].r=Math.max(4.5,player.segments[i].r*source.width)}
+ rpgToast("Custom anatomy attached to player · preview shows full model");
+}});
+const rpgMorphologyOpen=document.createElement("button");rpgMorphologyOpen.id="rpg-morphology-open";rpgMorphologyOpen.textContent="MORPHOLOGY LAB";rpgMorphologyOpen.type="button";
+rpgMorphologyOpen.style.cssText="position:fixed;z-index:55;right:12px;bottom:190px;padding:9px 12px;border:1px solid #6caa91;border-radius:18px;background:#102b25ee;color:#cffff0;font:800 10px system-ui;letter-spacing:.08em";
+rpgMorphologyOpen.addEventListener("click",()=>rpgMorphologyEditor.open());document.body.appendChild(rpgMorphologyOpen);
 
 // Persistent touch layout: panels, system controls and action buttons can be moved or hidden.
 (function initRpgLayout(){

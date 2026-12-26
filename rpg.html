@@ -8918,6 +8918,19 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     ctx.lineTo(c.headRadius * 1.25, c.headRadius * (0.08 + jawOpen * 0.2));
     ctx.stroke();
 
+
+    // Custom anatomy is rendered from the same editable graph used by the workshop.
+    if(c.rpgAnatomy){
+      const anatomy=c.rpgAnatomy,head=anatomy.head,hr=c.headRadius;
+      ctx.save();ctx.strokeStyle="#c2e4c8";ctx.fillStyle="#e6d9a1";ctx.lineCap="round";
+      for(let i=0;i<head.antennae;i++){const side=i%2?1:-1;ctx.lineWidth=Math.max(2,hr*.09);ctx.beginPath();ctx.moveTo(hr*.25,side*hr*.32);ctx.quadraticCurveTo(hr*.9,side*hr*(.7+head.antennaLength*.65),hr*(1.2+head.antennaLength),side*hr*(.45+head.antennaLength));ctx.stroke()}
+      for(let i=0;i<head.eyes;i++){const side=i%2?1:-1,row=Math.floor(i/2);ctx.fillStyle="#f5e9b8";ctx.beginPath();ctx.arc(hr*.48,side*hr*(.42+row*.12),Math.max(2,hr*.12*head.eyeScale),0,Math.PI*2);ctx.fill();ctx.fillStyle="#172b2a";ctx.beginPath();ctx.arc(hr*.52,side*hr*(.42+row*.12),Math.max(1,hr*.045*head.eyeScale),0,Math.PI*2);ctx.fill()}
+      ctx.strokeStyle="#e6d9a1";ctx.lineWidth=Math.max(2,hr*.11);for(let i=0;i<head.mandibles;i++){const side=i%2?1:-1;ctx.beginPath();ctx.moveTo(hr*.7,side*hr*.22);ctx.quadraticCurveTo(hr*(.95+head.jawScale*.35),side*hr*(.65+head.jawScale*.35),hr*(1.05+head.jawScale),side*hr*(.42+head.jawScale*.55));ctx.stroke()}
+      const chains=compileAppendageChains(anatomy);for(const chain of chains){ctx.strokeStyle=chain.kind==="tail"?"#d7a75f":"#a7d7b5";ctx.lineWidth=Math.max(3,hr*.18);ctx.beginPath();chain.points.forEach((p,i)=>{const x=hr*.45+p.x*hr*.55,y=(chain.side||0)*hr*.28+p.y*hr*.55;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();const end=chain.points.at(-1);if(chain.terminal?.kind==="stinger"||chain.kind==="tail"){ctx.fillStyle="#efbd69";ctx.beginPath();ctx.moveTo(hr*.45+end.x*hr*.55,(chain.side||0)*hr*.28+end.y*hr*.55);ctx.lineTo(hr*.45+(end.x+.5)*hr*.55,(chain.side||0)*hr*.28+(end.y-.18)*hr*.55);ctx.lineTo(hr*.45+(end.x+.5)*hr*.55,(chain.side||0)*hr*.28+(end.y+.18)*hr*.55);ctx.fill()}}
+      if(anatomy.wings){ctx.fillStyle="rgba(160,215,195,.25)";ctx.strokeStyle="#a8d8c0";for(let side of [-1,1]){ctx.beginPath();ctx.ellipse(-hr*.45,side*hr*.72,hr*anatomy.wings.spread,hr*.27,side*.2,0,Math.PI*2);ctx.fill();ctx.stroke()}}
+      ctx.restore();
+    }
+
     // COMPLEX BITE ANIMATION: Phase 1 Charge Telegraph + Phase 2 Twin Scythe Cleave
     if (isBiteWindup) {
       const t = anim.progress / 0.30;
@@ -9964,6 +9977,20 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
           palp.position.set(c.headRadius*1.1,-c.headRadius*.12,side*c.headRadius*.58);headMesh.add(palp);
         }
       }
+    }
+
+
+    // Custom anatomy graph: multi-joint appendages, sensory organs, wings and terminal forks.
+    if(c.rpgAnatomy){
+      const anatomy=c.rpgAnatomy,hr=c.headRadius,mat=new THREE.MeshStandardMaterial({color:new THREE.Color(`hsl(${c.traits.hue},48%,66%)`),roughness:.55,metalness:.16});
+      const sphere=(x,y,z,r)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),mat);m.position.set(x,y,z);headMesh.add(m)};
+      const link=(a,b,r)=>{const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(vb,va);const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.72,r,d.length(),7),mat);m.position.copy(va).add(vb).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());headMesh.add(m)};
+      const head=anatomy.head;
+      for(let i=0;i<head.eyes;i++){const side=i%2?1:-1;sphere(hr*.55,-hr*.08,side*hr*.48,hr*.11*head.eyeScale)}
+      for(let i=0;i<head.antennae;i++){const side=i%2?1:-1;link([hr*.4,hr*.15,side*hr*.28],[hr*.72,hr*(.5+head.antennaLength*.4),side*hr*.5],hr*.07);link([hr*.72,hr*(.5+head.antennaLength*.4),side*hr*.5],[hr*(1+head.antennaLength*.5),hr*(.35+head.antennaLength*.8),side*hr*.7],hr*.045)}
+      for(const chain of compileAppendageChains(anatomy)){for(let i=1;i<chain.points.length;i++){const a=chain.points[i-1],b=chain.points[i],side=(chain.side||0)*.45;link([a.x*hr*.55,-a.y*hr*.55,side*hr],[b.x*hr*.55,-b.y*hr*.55,side*hr],hr*.12)}}
+      if(anatomy.wings){for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),new THREE.MeshStandardMaterial({color:0x86bba6,transparent:true,opacity:.36,side:THREE.DoubleSide}));wing.scale.set(hr*1.15,hr*.12,hr*anatomy.wings.spread);wing.position.set(-hr*.5,hr*.15,side*hr*.55);headMesh.add(wing)}}
+      if(anatomy.stinger){const tail=anatomy.stinger.segments;for(let i=0;i<tail;i++)link([-hr*(.3+i*.2),hr*(.08+i*.13),0],[-hr*(.5+i*.2),hr*(.22+i*.13),0],hr*.12*anatomy.stinger.scale)}
     }
 
     // Grasshopper Dominion vanguard: enlarged jumping hind legs and wing cases.
@@ -11178,7 +11205,7 @@ const rpgMorphologyEditor=mountMorphologyEditor({onApply:anatomy=>{
  const player=centipedes.find(c=>c.isPlayer&&!c.dead);if(!player)return;
  player.rpgAnatomy=anatomy;
  player.rpgMorphology={...(player.rpgMorphology||{}),speciesId:anatomy.species,headForm:anatomy.species==="scorpion"?"scorpion":anatomy.species==="mantis"?"mantis":anatomy.species==="spider"?"weaver":anatomy.species==="scarab"?"scarab":anatomy.species==="roach"?"roach":"hopper",legStride:1,legSpan:anatomy.legs.span,custom:true};
- const profile=anatomy.body.segments;for(let i=0;i<player.segments.length;i++){const source=profile[Math.min(profile.length-1,Math.floor(i/profile.length*profile.length))];if(source)player.segments[i].r=Math.max(4.5,player.segments[i].r*source.width)}
+ const profile=anatomy.body.segments;player.rpgAnatomyBaseRadii ||= player.segments.map(s=>s.r);for(let i=0;i<player.segments.length;i++){const source=profile[Math.min(profile.length-1,Math.round(i/Math.max(1,player.segments.length-1)*(profile.length-1)))];if(source)player.segments[i].r=Math.max(4.5,player.rpgAnatomyBaseRadii[i]*source.width)}
  rpgToast("Custom anatomy attached to player · preview shows full model");
 }});
 const rpgMorphologyOpen=document.createElement("button");rpgMorphologyOpen.id="rpg-morphology-open";rpgMorphologyOpen.textContent="MORPHOLOGY LAB";rpgMorphologyOpen.type="button";

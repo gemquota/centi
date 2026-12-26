@@ -53,7 +53,7 @@ export function validateAnatomy(anatomy) {
     if(!s.id||ids.has(s.id))throw new TypeError("Body segment ids must be unique");
     ids.add(s.id);
     for(const key of ["length","width","height","spacing"])s[key]=clamp(s[key],.05,4);
-    s.angle=clamp(s.angle,-Math.PI,Math.PI);
+    s.angle=clamp(s.angle,-Math.PI,Math.PI);s.offset ||= {x:0,y:0};s.offset.x=clamp(s.offset.x,-8,8);s.offset.y=clamp(s.offset.y,-8,8);
     if(i===0)s.parent=null;
     else if(!ids.has(s.parent))throw new TypeError(`Segment ${s.id} references a missing or forward parent`);
   }
@@ -81,8 +81,8 @@ export function validateAnatomy(anatomy) {
 export function compileAppendageChains(anatomy) {
   validateAnatomy(anatomy);
   const byId=new Map(),segments=anatomy.body.segments;
-  let cursor=0;
-  for(const segment of segments){byId.set(segment.id,{...segment,offset:{x:-(cursor||0),y:segment.offset?.y||0}});cursor+=(segment.length||1)*(segment.spacing||1)}
+  let cursor=0,orientation=0;
+  for(const segment of segments){orientation+=segment.angle||0;byId.set(segment.id,{...segment,angle:orientation,offset:{x:-(cursor||0)+(segment.offset?.x||0),y:segment.offset?.y||0}});cursor+=(segment.length||1)*(segment.spacing||1)}
   const branches=(anatomy.forks||[]).map(f=>({...f,joints:Array.from({length:clamp(f.joints,1,12)},(_,i)=>({length:.62-i*.06,angle:(f.side||1)*(i%2?.28:-.22)}))}));
   return [...(anatomy.appendages||[]),...branches].map(a=>{
     const parent=byId.get(a.parent),origin={x:parent?.offset?.x||0,y:parent?.offset?.y||0};

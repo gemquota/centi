@@ -15,7 +15,8 @@ The RPG is a centipede-kingdom campaign built on the original articulated fighti
 - Five arthropod body plans (grasshopper, scarab, mantis, roach and spider) perturb the shared articulated movement/combat rig with compact segment profiles, species-specific leg counts, elytra, raptorial forelimbs and spider abdomen details.
 - Head collision against tunnel walls; the articulated body follows naturally.
 - Persistent tunnel caches with XP and restorative effects.
-- The first-launch prologue begins during the Grasshopper Dominion's breach of Crownfall Citadel. The player is a centipede royal defender, receives a royal shortblade and buckler from the quartermaster's aide, sees the fallen commander and learns movement, vaulting, sword attacks, guarding, dash and special techniques during the retreat.
+- The first-launch prologue opens in a safe Crownfall courtyard before the invasion. A protected, articulated centipede quartermaster's aide introduces the setting and royal shortblade/buckler; movement, vaulting and combat are taught in sequence before one Grasshopper Vanguard encounter and a southern breach evacuation.
+- The Morphology Lab provides editable arthropod body plans, per-segment proportions, antennae, eyes, mandibles, multi-joint limbs, wings, stingers and branching appendages. Templates use the shared anatomy graph and can be saved locally.
 - Combat density is intentionally low outside the invasion. Crownfall has a single vanguard encounter; frontier regions use territorial creatures rather than constant enemy swarms.
 - Creatures remain passive outside their detection radius and engage only when the player approaches.
 

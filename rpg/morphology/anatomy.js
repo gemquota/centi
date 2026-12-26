@@ -80,8 +80,11 @@ export function validateAnatomy(anatomy) {
 /** Compile joint chains into local-space points shared by render and hitbox code. */
 export function compileAppendageChains(anatomy) {
   validateAnatomy(anatomy);
-  const byId=new Map(anatomy.body.segments.map(s=>[s.id,s]));
-  return (anatomy.appendages||[]).map(a=>{
+  const byId=new Map(),segments=anatomy.body.segments;
+  let cursor=0;
+  for(const segment of segments){byId.set(segment.id,{...segment,offset:{x:-(cursor||0),y:segment.offset?.y||0}});cursor+=(segment.length||1)*(segment.spacing||1)}
+  const branches=(anatomy.forks||[]).map(f=>({...f,joints:Array.from({length:clamp(f.joints,1,12)},(_,i)=>({length:.62-i*.06,angle:(f.side||1)*(i%2?.28:-.22)}))}));
+  return [...(anatomy.appendages||[]),...branches].map(a=>{
     const parent=byId.get(a.parent),origin={x:parent?.offset?.x||0,y:parent?.offset?.y||0};
     let angle=parent?.angle||0,x=origin.x,y=origin.y;
     const points=[{x,y}];

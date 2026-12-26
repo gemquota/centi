@@ -2174,6 +2174,7 @@ import { RPG_ZONES } from './rpg/zones/registry.js';
 import { canRpgEngage } from './rpg/combat/factions.js';
 import { RPG_ARTHROPODS, applyRpgArthropodMorphology } from './rpg/combat/arthropods.js';
 import { mountMorphologyEditor } from './rpg/morphology/editor.js';
+import { compileAppendageChains } from './rpg/morphology/anatomy.js';
 import { oppositeZoneSide, zoneEntryPoint } from './rpg/world/traversal.js';
 import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPosition, getRpgCavernProfile } from './rpg/world/tunnels.js';
 
@@ -11203,7 +11204,7 @@ document.getElementById("act-special").addEventListener("pointerdown",()=>{rpgTu
 
 const rpgMorphologyEditor=mountMorphologyEditor({onApply:anatomy=>{
  const player=centipedes.find(c=>c.isPlayer&&!c.dead);if(!player)return;
- player.rpgAnatomy=anatomy;
+ player.rpgAnatomy=anatomy;player.rpgAnatomyBaseHeadRadius ||= player.headRadius;player.headRadius=player.rpgAnatomyBaseHeadRadius*anatomy.head.scale;
  player.rpgMorphology={...(player.rpgMorphology||{}),speciesId:anatomy.species,headForm:anatomy.species==="scorpion"?"scorpion":anatomy.species==="mantis"?"mantis":anatomy.species==="spider"?"weaver":anatomy.species==="scarab"?"scarab":anatomy.species==="roach"?"roach":"hopper",legStride:1,legSpan:anatomy.legs.span,custom:true};
  const profile=anatomy.body.segments;player.rpgAnatomyBaseRadii ||= player.segments.map(s=>s.r);for(let i=0;i<player.segments.length;i++){const source=profile[Math.min(profile.length-1,Math.round(i/Math.max(1,player.segments.length-1)*(profile.length-1)))];if(source)player.segments[i].r=Math.max(4.5,player.rpgAnatomyBaseRadii[i]*source.width)}
  rpgToast("Custom anatomy attached to player · preview shows full model");

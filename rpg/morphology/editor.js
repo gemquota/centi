@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 export function mountMorphologyEditor({onApply=()=>{}}={}) {
-  let anatomy=createArthropodAnatomy("grasshopper");
+  let anatomy=createArthropodAnatomy("grasshopper"),selectedSegment=0;
   const root=document.createElement("section");root.id="rpg-morphology-editor";root.setAttribute("aria-label","Arthropod morphology editor");
   root.innerHTML=`
     <header><div><small>CREATURE WORKSHOP</small><strong>Arthropod Morphology</strong></div><button data-close aria-label="Close morphology editor">×</button></header>
@@ -16,14 +16,26 @@ export function mountMorphologyEditor({onApply=()=>{}}={}) {
           <label>Body segments <output data-out="segments">6</output><input data-path="segments" type="range" min="2" max="24" step="1" value="6"></label>
           <label>Body width <output data-out="width">1.00</output><input data-path="width" type="range" min=".35" max="2.2" step=".05" value="1"></label>
           <label>Segment length <output data-out="length">1.00</output><input data-path="length" type="range" min=".4" max="2.2" step=".05" value="1"></label>
+          <label>Selected segment<select data-segment></select></label>
+          <label>Selected length <output data-out="segmentLength">1.00</output><input data-path="selected.length" data-out="segmentLength" type="range" min=".1" max="3" step=".05" value="1"></label>
+          <label>Selected width <output data-out="segmentWidth">1.00</output><input data-path="selected.width" data-out="segmentWidth" type="range" min=".1" max="3" step=".05" value="1"></label>
+          <label>Selected height <output data-out="segmentHeight">1.00</output><input data-path="selected.height" data-out="segmentHeight" type="range" min=".1" max="3" step=".05" value="1"></label>
+          <label>Selected angle <output data-out="segmentAngle">0</output><input data-path="selected.angle" data-out="segmentAngle" type="range" min="-3.14" max="3.14" step=".05" value="0"></label>
+          <label>Segment offset X <output data-out="offsetX">0</output><input data-path="selected.offset.x" data-out="offsetX" type="range" min="-2" max="2" step=".05" value="0"></label>
+          <label>Segment offset Y <output data-out="offsetY">0</output><input data-path="selected.offset.y" data-out="offsetY" type="range" min="-2" max="2" step=".05" value="0"></label>
         </div>
         <div class="morph-group"><b>Head and sensory organs</b>
           <label>Antenna length <output data-out="antennaLength">1.30</output><input data-path="head.antennaLength" type="range" min="0" max="4" step=".1" value="1.3"></label>
+          <label>Eye count <output data-out="eyes">2</output><input data-path="head.eyes" type="range" min="0" max="12" step="1" value="2"></label>
           <label>Eye scale <output data-out="eyeScale">1.00</output><input data-path="head.eyeScale" type="range" min=".2" max="2.5" step=".05" value="1"></label>
+          <label>Antenna count <output data-out="antennae">2</output><input data-path="head.antennae" type="range" min="0" max="6" step="1" value="2"></label>
+          <label>Mandible count <output data-out="mandibles">2</output><input data-path="head.mandibles" type="range" min="0" max="4" step="1" value="2"></label>
           <label>Mandible size <output data-out="jawScale">.80</output><input data-path="head.jawScale" type="range" min=".2" max="2.5" step=".05" value=".8"></label>
         </div>
         <div class="morph-group"><b>Limbs and extensions</b>
           <label>Leg joints <output data-out="joints">3</output><input data-path="legs.joints" type="range" min="1" max="8" step="1" value="3"></label>
+          <label>Wing pairs <output data-out="wingPairs">2</output><input data-path="wings.pairs" type="range" min="0" max="4" step="1" value="2"></label>
+          <label>Appendage joints <output data-out="appendageJoints">3</output><input data-path="appendageJoints" type="range" min="1" max="8" step="1" value="3"></label>
           <label>Leg span <output data-out="span">1.55</output><input data-path="legs.span" type="range" min=".4" max="3.5" step=".05" value="1.55"></label>
           <label>Wing spread <output data-out="wingSpread">1.15</output><input data-path="wings.spread" type="range" min="0" max="2.5" step=".05" value="1.15"></label>
           <label>Stinger segments <output data-out="stingerSegments">0</output><input data-path="stinger.segments" type="range" min="0" max="10" step="1" value="0"></label>
@@ -52,10 +64,10 @@ export function mountMorphologyEditor({onApply=()=>{}}={}) {
   const canvas=root.querySelector("canvas"),ctx=canvas.getContext("2d"),status=root.querySelector("[data-status]");
   const setStatus=t=>status.textContent=t;
   function render(){
-    const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(105,210);
+    const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(300,210);
     const segs=anatomy.body.segments,scale=24;let x=0;
     ctx.strokeStyle="#8dcab1";ctx.fillStyle="#416d61";ctx.lineWidth=3;
-    for(let i=segs.length-1;i>=0;i--){const s=segs[i],rx=s.width*scale*anatomy._width||s.width*scale,ry=s.height*scale;ctx.beginPath();ctx.ellipse(x,0,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();x+=s.length*scale*.9}
+    for(let i=segs.length-1;i>=0;i--){const s=segs[i],rx=s.width*scale*(anatomy._width||1),ry=s.height*scale;ctx.beginPath();ctx.ellipse(x+(s.offset?.x||0)*scale,(s.offset?.y||0)*scale,rx,ry,s.angle||0,0,Math.PI*2);ctx.fill();ctx.stroke();x+=s.length*scale*.9}
     const headX=x+16,head=anatomy.head;
     ctx.fillStyle="#638d7a";ctx.beginPath();ctx.ellipse(headX,0,head.scale*22,head.scale*19,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillStyle="#f4d58a";for(let i=0;i<head.eyes;i++){const side=i%2?1:-1,row=Math.floor(i/2);ctx.beginPath();ctx.arc(headX+side*12,-side*4-row*5,Math.max(2,head.eyeScale*4),0,Math.PI*2);ctx.fill()}
@@ -70,11 +82,12 @@ export function mountMorphologyEditor({onApply=()=>{}}={}) {
     for(const fork of anatomy.forks){ctx.strokeStyle="#f1ca85";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(headX,0);ctx.lineTo(headX+fork.joints*9,fork.side*18);ctx.stroke()}
     ctx.restore();
   }
-  function setPath(path,value){if(path==="segments"){anatomy=resizeAnatomyBody(anatomy,value);return}if(path==="width"){anatomy._width=Number(value);return}if(path==="length"){anatomy.body.segments.forEach(s=>s.length=Number(value));return}if(path==="stinger.segments"){anatomy.stinger=value>0?{segments:Number(value),scale:1}:null;return}if(path==="wings.spread"){if(!anatomy.wings)anatomy.wings={pairs:2,spread:1,folded:true};anatomy.wings.spread=Number(value);return}anatomy=setAnatomyDimension(anatomy,path,value)}
-  function sync(){root.querySelectorAll("[data-path]").forEach(input=>{const path=input.dataset.path;let v;if(path==="segments")v=anatomy.body.segments.length;else if(path==="width")v=anatomy._width??1;else if(path==="length")v=anatomy.body.segments[0].length;else if(path==="stinger.segments")v=anatomy.stinger?.segments||0;else if(path==="wings.spread")v=anatomy.wings?.spread||0;else{const parts=path.split(".");v=parts.reduce((o,k)=>o?.[k],anatomy)}if(v!==undefined){input.value=v;const out=root.querySelector(`[data-out="${path.split(".").at(-1)}"]`);if(out)out.textContent=Number(v).toFixed(2).replace(/\.00$/,"")}});render()}
-  root.querySelector("[data-species]").addEventListener("change",e=>{anatomy=createArthropodAnatomy(e.target.value);sync();setStatus("Loaded "+anatomy.label+" anatomical preset.")});
+  function setPath(path,value){if(path.startsWith("selected.")){const key=path.slice(9),parts=key.split(".");let target=anatomy.body.segments[selectedSegment];for(const part of parts.slice(0,-1)){target[part] ||= {};target=target[part]}target[parts.at(-1)]=Number(value);return}if(path==="appendageJoints"){for(const a of anatomy.appendages||[])a.joints=Array.from({length:Number(value)},(_,i)=>({length:.9-i*.1,angle:(a.side||1)*(i%2?.4:-.3)}));return}if(path==="segments"){anatomy=resizeAnatomyBody(anatomy,value);return}if(path==="width"){anatomy._width=Number(value);return}if(path==="length"){anatomy.body.segments.forEach(s=>s.length=Number(value));return}if(path==="stinger.segments"){anatomy.stinger=value>0?{segments:Number(value),scale:1}:null;return}if(path==="wings.spread"){if(!anatomy.wings)anatomy.wings={pairs:2,spread:1,folded:true};anatomy.wings.spread=Number(value);return}anatomy=setAnatomyDimension(anatomy,path,value)}
+  function sync(){const segmentSelect=root.querySelector("[data-segment]");segmentSelect.innerHTML=anatomy.body.segments.map((s,i)=>`<option value="${i}">${i+1} · ${s.id}</option>`).join("");segmentSelect.value=String(Math.min(selectedSegment,anatomy.body.segments.length-1));selectedSegment=Number(segmentSelect.value);root.querySelectorAll("[data-path]").forEach(input=>{const path=input.dataset.path;let v;if(path.startsWith("selected.")){const key=path.slice(9),parts=key.split(".");v=parts.reduce((o,k)=>o?.[k],anatomy.body.segments[selectedSegment])}else if(path==="appendageJoints")v=anatomy.appendages?.[0]?.joints?.length||3;else if(path==="segments")v=anatomy.body.segments.length;else if(path==="width")v=anatomy._width??1;else if(path==="length")v=anatomy.body.segments[0].length;else if(path==="stinger.segments")v=anatomy.stinger?.segments||0;else if(path==="wings.spread")v=anatomy.wings?.spread||0;else{const parts=path.split(".");v=parts.reduce((o,k)=>o?.[k],anatomy)}if(v!==undefined){input.value=v;const out=root.querySelector(`[data-out="${input.dataset.out||path.split(".").at(-1)}"]`);if(out)out.textContent=Number(v).toFixed(2).replace(/\.00$/,"")}});render()}
+  root.querySelector("[data-species]").addEventListener("change",e=>{anatomy=createArthropodAnatomy(e.target.value);selectedSegment=0;sync();setStatus("Loaded "+anatomy.label+" anatomical preset.")});
+  root.querySelector("[data-segment]").addEventListener("change",e=>{selectedSegment=Number(e.target.value);sync()});
   root.querySelectorAll("[data-path]").forEach(input=>input.addEventListener("input",()=>{setPath(input.dataset.path,input.value);sync()}));
-  root.querySelector("[data-add-segment]").addEventListener("click",()=>{anatomy=resizeAnatomyBody(anatomy,anatomy.body.segments.length+1);sync()});
+  root.querySelector("[data-add-segment]").addEventListener("click",()=>{anatomy=resizeAnatomyBody(anatomy,anatomy.body.segments.length+1);selectedSegment=anatomy.body.segments.length-1;sync()});
   root.querySelector("[data-add-fork]").addEventListener("click",()=>{anatomy=addAnatomyFork(anatomy,{id:"custom-fork-"+(anatomy.forks.length+1),parent:"head",kind:"branch",side:anatomy.forks.length%2?1:-1,joints:3});sync();setStatus("Added a branch point. It is retained in the saved anatomy graph.")});
   root.querySelector("[data-save]").addEventListener("click",()=>{const saved=JSON.parse(localStorage.getItem("centi-morphology-templates")||"[]");saved.push({name:anatomy.label+" custom "+(saved.length+1),anatomy});localStorage.setItem("centi-morphology-templates",JSON.stringify(saved));setStatus("Template saved locally ("+saved.length+" total).")});
   root.querySelector("[data-apply]").addEventListener("click",()=>{onApply(JSON.parse(JSON.stringify(anatomy)));setStatus("Anatomy applied to the selected player profile.")});

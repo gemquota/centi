@@ -8700,7 +8700,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       const sx = seg.x;
       const sy = seg.y + elevY;
       if(c.rpgMorphology && i % c.rpgMorphology.legStride !== 0) continue;
-      const legSpan = seg.r * (c.rpgMorphology?.legSpan || 2.2);
+      const legSpan = seg.r * (c.rpgMorphology?.legSpan || 2.2) * (c.rpgAnatomy && i>=c.segments.length-4 ? (c.rpgAnatomy.legs.hindScale||1) : 1);
       const legSwing = Math.sin(seg.legPhase) * (seg.r * 0.7);
 
       const nx = -Math.sin(seg.angle);
@@ -8713,25 +8713,19 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       ctx.lineWidth = Math.max(1, seg.r * 0.22);
       ctx.lineCap = "round";
 
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      const kneeLx = sx + nx * (legSpan * 0.6) + tx * legSwing;
-      const kneeLy = sy + ny * (legSpan * 0.6) + ty * legSwing;
-      const footLx = sx + nx * legSpan + tx * (legSwing * 1.5);
-      const footLy = sy + ny * legSpan + ty * (legSwing * 1.5);
-      ctx.lineTo(kneeLx, kneeLy);
-      ctx.lineTo(footLx, footLy);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      const kneeRx = sx - nx * (legSpan * 0.6) - tx * legSwing;
-      const kneeRy = sy - ny * (legSpan * 0.6) - ty * legSwing;
-      const footRx = sx - nx * legSpan - tx * (legSwing * 1.5);
-      const footRy = sy - ny * legSpan - ty * (legSwing * 1.5);
-      ctx.lineTo(kneeRx, kneeRy);
-      ctx.lineTo(footRx, footRy);
-      ctx.stroke();
+      const jointCount=c.rpgAnatomy?.legs?.joints||2;
+      for(const side of [-1,1]){
+        ctx.beginPath();ctx.moveTo(sx,sy);let px=sx,py=sy;
+        for(let joint=0;joint<jointCount;joint++){
+          const bend=(joint===0?.42:joint%2?-.34:.22)*side;
+          const angle=seg.angle+side*(Math.PI/2+bend);
+          const stride=legSpan/jointCount*(joint===0?1.2:1);
+          px+=Math.cos(angle)*stride+tx*legSwing*(joint+1)/jointCount;
+          py+=Math.sin(angle)*stride+ty*legSwing*(joint+1)/jointCount;
+          ctx.lineTo(px,py);
+        }
+        ctx.stroke();
+      }
 
       ctx.restore();
     }
@@ -11121,7 +11115,7 @@ function rpgCanEngage(a,b){
 }
 let rpgLastKills=STATS.kills;
 
-let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialAideSpoken=false,rpgTutorialAide=null,rpgTutorialEnemy=null;
+let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialAideSpoken=false,rpgTutorialAide=null,rpgTutorialEnemy=null;
 const RPG_TUTORIAL_STEPS=[
  {title:"Crownfall · Before the breach",copy:"The citadel is still standing, for the moment. Find the quartermaster's aide in the courtyard. The palace is full of centipedes, not people, and the aide has been trying to get the royal guard organised.",ready:()=>rpgTutorialAideSpoken,button:"Continue"},
  {title:"The quartermaster's field kit",copy:"The aide has recovered a royal shortblade and a citadel buckler. Equip both before leaving the courtyard.",ready:()=>!!rpgState.loadoutChosen,button:"Continue"},

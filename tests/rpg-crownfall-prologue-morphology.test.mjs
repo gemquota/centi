@@ -19,7 +19,7 @@ test("Grasshopper vanguard is delayed until the combat lesson, then evacuation i
   assert.match(html,/rpgTutorialStartCombat/);
   assert.ok(html.includes("foe.rpgDormant=true"));
   assert.match(html,/rpgTutorialStep<4\)return false/);
-  assert.match(html,/Escape through the breach/);
+  assert.match(html,/Leave Crownfall/);
   assert.match(html,/p\.y-ARENA\.cy>900/);
   assert.match(html,/rpgTutorialEnemy\?\.dead/);
 });

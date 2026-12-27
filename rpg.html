@@ -1757,6 +1757,19 @@
 #rpg-settings{position:fixed;top:max(60px,calc(env(safe-area-inset-top) + 52px));right:max(10px,env(safe-area-inset-right));z-index:91;width:min(300px,calc(100vw - 20px));max-height:70dvh;overflow:auto;padding:14px;border:1px solid #426273;border-radius:14px;background:rgba(7,18,27,.97);color:#d9f5ef;box-shadow:0 12px 38px #000b;display:none}
 #rpg-settings.open{display:block}
 #rpg-settings h3{margin:0 0 10px;font:800 13px system-ui;letter-spacing:.08em;color:#38f2c7}
+#rpg-settings .settings-subhead{margin:18px 0 8px;padding-top:12px;border-top:1px solid #294452}
+#rpg-settings .hud-bar{position:static;inset:auto;width:100%;max-width:none;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:0;border:0;border-radius:0;background:transparent;backdrop-filter:none;z-index:auto}
+#rpg-settings .hud-left{flex-wrap:wrap;gap:8px}
+#rpg-settings .hud-title{font-size:10px}
+#rpg-settings .hud-metrics{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:10px}
+#rpg-settings .hud-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#rpg-settings .hud-actions>*{min-width:0;width:100%}
+#rpg-settings .hud-actions a{display:flex;min-width:0}
+#rpg-settings .hud-actions a button{width:100%}
+#rpg-settings .hud-actions button,#rpg-settings .hud-actions select{min-width:0;width:100%;padding:7px 6px;font-size:10px}
+#rpg-settings .view-toggle{flex:1;justify-content:center}
+#rpg-settings .view-toggle button{flex:1;min-height:30px}
+#rpg-settings{width:min(360px,calc(100vw - 20px));max-height:82dvh}
 #rpg-settings .setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #203947;font:12px system-ui}
 #rpg-settings input{accent-color:#38f2c7;width:19px;height:19px}
 #rpg-settings .setting-note{font:10px/1.45 system-ui;color:#91aab6;margin:8px 0 0}
@@ -1776,6 +1789,7 @@
   <label class="setting-row" for="setting-combat"><span>Combat controls</span><input id="setting-combat" type="checkbox" checked></label>
   <label class="setting-row" for="setting-control-hints"><span>Control hints</span><input id="setting-control-hints" type="checkbox" checked></label>
   <p class="setting-note">Hide touch controls when using tap-to-walk or an external controller. Keyboard controls remain available.</p>
+  <h3 class="settings-subhead">ARENA &amp; SIMULATION</h3>
 </section>
 
 <div id="rpg-hud" aria-live="polite"><div class="rpg-head"><span>🦂 CENTI: WILDS</span><span id="rpg-level">LVL 1</span></div><div class="rpg-zone" id="rpg-zone-name">THE ROOTWILD · SAFE FRONTIER</div><div class="rpg-xp"><i id="rpg-xp-fill"></i></div><div class="rpg-meta"><span id="rpg-xp-label">0 / 100 XP</span><span id="rpg-points">0 talent points</span></div><div class="rpg-actions"><button id="rpg-world-btn">WORLD MAP</button><button id="rpg-skills-btn">SKILLS</button><button id="rpg-char-btn">EVOLUTION</button></div></div>
@@ -1891,11 +1905,11 @@
     </div>
     <!-- 2D / 3D View Switcher -->
     <div class="view-toggle" title="Switch between 2D Top-Down and 3D WebGL Views (V)">
-      <button type="button" id="toggle-view-2d" class="active">2D</button>
-      <button type="button" id="toggle-view-3d">3D</button>
+      <button type="button" id="toggle-view-2d">2D</button>
+      <button type="button" id="toggle-view-3d" class="active">3D</button>
     </div>
     <!-- 3D Camera Zoom Controls (visible in 3D mode) -->
-    <div class="view-toggle" id="cam3d-zoom-controls" style="display:none;" title="3D Camera Zoom (Scroll / Pinch / - / + / 0)">
+    <div class="view-toggle" id="cam3d-zoom-controls" style="display:inline-flex;" title="3D Camera Zoom (Scroll / Pinch / - / + / 0)">
       <button type="button" id="btn-zoom3d-out" title="Zoom Out (-)">−</button>
       <button type="button" id="btn-zoom3d-reset" title="Reset 3D Camera (0)">◎</button>
       <button type="button" id="btn-zoom3d-in" title="Zoom In (+)">+</button>
@@ -2679,7 +2693,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     paused: true,
     autoFight: false,
     arenaType: "square",
-    viewMode: "2d" // "2d" or "3d"
+    viewMode: "3d" // "3d" is the default; 2D remains available in Settings
   };
 
   const MEAT_PHASES = {
@@ -10423,6 +10437,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
   // Settings own the visibility of the inherited arena touch controls.
   const settingsPanel = document.getElementById("rpg-settings");
+  const arenaMenu = document.querySelector(".hud-bar");
+  if (settingsPanel && arenaMenu && !settingsPanel.contains(arenaMenu)) settingsPanel.appendChild(arenaMenu);
   const settingsTrigger = document.getElementById("rpg-settings-trigger");
   const joystickToggle = document.getElementById("setting-joystick");
   const combatToggle = document.getElementById("setting-combat");
@@ -11108,8 +11124,8 @@ const RPG_SPECS = [
  {id:"wraith",name:"Wraith",desc:"Mobile ambusher. +18% speed, -6% maximum vitality.",apply:p=>{p.traits.speed=(p.traits.speed||1)*1.18;p.maxHealth*=.94;p.currentHp=Math.min(p.currentHp,p.maxHealth)}}
 ];
 const RPG_KEY="centi-rpg-profile-v1";
-let rpgState={xp:0,level:1,skillPoints:0,zone:"crownfall",spec:null,talents:{},zoneKills:0,discoveredZones:["crownfall"],collectedResources:[],tutorialDone:false,loadoutChosen:false,loadout:"",campaignVersion:1};
-try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1){rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["crownfall"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone,loadoutChosen:!!saved.data?.loadoutChosen,loadout:saved.data?.loadout||""};if(saved.data?.campaignVersion!==1){rpgState.zone="crownfall";rpgState.tutorialDone=false;rpgState.loadoutChosen=false;rpgState.loadout="";rpgState.discoveredZones=[...new Set(["crownfall",...(rpgState.discoveredZones||[])])];rpgState.campaignVersion=1}}}catch(_){ }
+let rpgState={xp:0,level:1,skillPoints:0,zone:"crownfall",spec:null,talents:{},zoneKills:0,discoveredZones:["crownfall"],collectedResources:[],tutorialDone:false,loadoutChosen:false,loadout:"",campaignVersion:2};
+try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1){rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["crownfall"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone,loadoutChosen:!!saved.data?.loadoutChosen,loadout:saved.data?.loadout||""};if(saved.data?.campaignVersion!==2){rpgState.zone="crownfall";rpgState.tutorialDone=false;rpgState.loadoutChosen=false;rpgState.loadout="";rpgState.discoveredZones=[...new Set(["crownfall",...(rpgState.discoveredZones||[])])];rpgState.campaignVersion=2}}}catch(_){ }
 function rpgCanEngage(a,b){
   return canRpgEngage(a,b,rpgState.zone);
 }
@@ -11117,16 +11133,12 @@ let rpgLastKills=STATS.kills;
 
 let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialAideSpoken=false,rpgTutorialAide=null,rpgTutorialEnemy=null;
 const RPG_TUTORIAL_STEPS=[
- {title:"Crownfall · Before the breach",copy:"The citadel is still standing, for the moment. Find the quartermaster's aide in the courtyard. The palace is full of centipedes, not people, and the aide has been trying to get the royal guard organised.",ready:()=>rpgTutorialAideSpoken,button:"Continue"},
- {title:"The quartermaster's field kit",copy:"The aide has recovered a royal shortblade and a citadel buckler. Equip both before leaving the courtyard.",ready:()=>!!rpgState.loadoutChosen,button:"Continue"},
- {title:"Learn to move",copy:"Drag the left movement control and explore the safe courtyard. The breach has not happened yet.",ready:()=>rpgTutorialMove>150,button:"Continue"},
- {title:"Vault the fallen masonry",copy:"Use the prominent JUMP button above your main attack to clear the practice rubble.",ready:()=>rpgTutorialJumped,button:"Continue"},
- {title:"The breach",copy:"The Grasshopper Dominion has broken the outer wall. The first raider is pushing through. Use your primary attack to drive it back.",ready:()=>rpgTutorialAttacked,button:"Continue"},
- {title:"Hold behind your shield",copy:"Tap and hold GUARD to brace against the vanguard. Watch its approach and block the strike.",ready:()=>rpgTutorialGuarded,button:"Continue"},
- {title:"Break contact",copy:"Use DASH to cross the exposed courtyard and avoid being surrounded.",ready:()=>rpgTutorialDashed,button:"Continue"},
- {title:"Use your centipede technique",copy:"Try your special action once. Your inherited venom and close-range techniques remain available alongside the royal kit.",ready:()=>rpgTutorialSpecialed,button:"Continue"},
- {title:"Drive back the vanguard",copy:"Defeat the single Grasshopper Vanguard. The palace position is lost; the kingdom is not. No endless enemy swarm.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Continue"},
- {title:"Escape through the breach",copy:"Follow the long southern breach tunnel out of Crownfall. The evacuation route leads into the Outer Ward, where the next chapter begins.",ready:()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);return !!p&&p.y-ARENA.cy>900&&Math.abs(p.x-ARENA.cx)<520},button:"Complete prologue"}
+ {title:"Find your quartermaster",copy:"You are safe inside the Inner Wall Refuge. Move toward the green centipede beside the broken armoury and tap SPEAK TO THE AIDE. No enemies can attack during this briefing.",ready:()=>rpgTutorialAideSpoken,button:"Continue"},
+ {title:"Take the field kit",copy:"The aide has set aside a royal shortblade and citadel buckler. Equip the kit here. Your normal centipede abilities remain available.",ready:()=>!!rpgState.loadoutChosen,button:"Continue"},
+ {title:"Learn to move",copy:"Drag the left-side joystick to move around the refuge. You need to travel a short distance before the guide advances. Tap the ground to set a walking destination.",ready:()=>rpgTutorialMove>150,button:"Continue"},
+ {title:"Vault the rubble",copy:"Use JUMP, the large button directly above your main attack. Clear the fallen masonry. The guide records the jump when you use the button or become airborne.",ready:()=>rpgTutorialJumped,button:"Continue"},
+ {title:"The vanguard breach",copy:"One Grasshopper Vanguard is waiting down the breach tunnel. Approach it and strike first. It will remain dormant until you attack. GUARD blocks its counterattack; DASH creates space. Defeat this one raider to continue.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Continue"},
+ {title:"Leave Crownfall",copy:"Follow the southern tunnel to the breach marker. The route opens into the Outer Ward. The rest of the world is yours to explore from there.",ready:()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);return !!p&&p.y-ARENA.cy>900&&Math.abs(p.x-ARENA.cx)<520},button:"Complete prologue"}
 ];
 let rpgTutorialRenderKey="";
 function rpgTutorialRender(){
@@ -11138,7 +11150,7 @@ function rpgTutorialRender(){
  const ready=!!step.ready(),key=rpgTutorialStep+":"+ready;
  if(key===rpgTutorialRenderKey)return;rpgTutorialRenderKey=key;
  panel.classList.add("show");
- document.getElementById("rpg-tutorial-step").textContent="CROWNFALL · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 08";
+ document.getElementById("rpg-tutorial-step").textContent="CROWNFALL · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 06";
  document.getElementById("rpg-tutorial-title").textContent=step.title;
  document.getElementById("rpg-tutorial-copy").textContent=step.copy;
  const next=document.getElementById("rpg-tutorial-next");next.textContent=step.button;next.disabled=!ready;

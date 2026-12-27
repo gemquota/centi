@@ -149,7 +149,7 @@ function buildMap(zone, halfExtent) {
         {x:-540,y:-520,radius:166,name:"Silent Ossuary",anchor:{x:-220,y:-180},kind:"shard"},
         {x:560,y:470,radius:205,name:"Cathedral Nest",anchor:{x:230,y:200},kind:"pool"}
       ],
-      obstacles:[{x:360,y:170,radius:70,kind:"fossil-spire"},{x:-360,y:280,radius:58,kind:"bone-pillar"},{x:60,y:-620,radius:62,kind:"fossil-spire"},{x:-820,y:-120,radius:58,kind:"bone-pillar"},{x:760,y:620,radius:66,kind:"fossil-spire"}],
+      obstacles:[{x:360,y:170,radius:70,kind:"fossil-spire"},{x:-360,y:280,radius:58,kind:"bone-pillar"},{x:60,y:-620,radius:62,kind:"fossil-spire"},{x:-820,y:-120,radius:58,kind:"bone-pillar"},{x:850,y:950,radius:66,kind:"fossil-spire"}],
       spawnPoints:[{x:720,y:-600},{x:-780,y:360},{x:700,y:650}]
     }
   }[zone.id];

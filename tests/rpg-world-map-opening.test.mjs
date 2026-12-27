@@ -35,7 +35,7 @@ test("the Crownfall opening is safe until the combat lesson and the tutorial is 
   assert.match(html,/campaignVersion:2/);
   assert.match(html,/rpgTutorialStep===4\)rpgTutorialSpawnEnemy\(\)/);
   assert.match(html,/rpgTutorialStep<4\)return false/);
-  assert.match(html,/rpgTutorialEnemy\.rpgDormant=true/);
+  assert.match(html,/foe\\.rpgDormant=true/);
   assert.match(html,/\/ 06/);
   assert.match(html,/settingsPanel\.appendChild\(arenaMenu\)/);
 });

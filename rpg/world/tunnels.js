@@ -6,6 +6,19 @@ const MAPS = new Map();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const SIDE = { east:[1,0], west:[-1,0], north:[0,-1], south:[0,1] };
 
+function buildLandmarks(zoneId, scale) {
+  const sets = {
+    crownfall:[["broken-throne",-300,-270,1.25],["banner-pillar",330,-300,1],["fallen-statue",510,360,1.1],["cracked-arch",-590,180,1.2],["weapon-rack",420,210,.9],["bone-pile",-180,720,.8]],
+    palaceward:[["broken-aviary",-650,-560,1.3],["fallen-statue",650,-90,1.25],["siege-engine",-520,460,1.15],["dry-fountain",80,620,1.2],["collapsed-arch",470,-610,1.1],["barricade",-820,100,1]],
+    rootwild:[["giant-root",-360,420,1.5],["fungal-tree",-720,-350,1.25],["spore-cluster",520,560,1.2],["resin-pillar",720,-420,1.1],["root-bridge",80,-650,1.2],["burrow-mouth",-600,780,1]],
+    glassfen:[["crystal-cluster",340,-590,1.4],["reed-bed",-400,550,1.25],["sunken-pillar",720,-40,1.2],["coral-fan",-720,-450,1.1],["pool-vent",580,480,1.1],["glass-arch",-120,-760,1.2]],
+    ironhollow:[["ore-vein",-260,-590,1.4],["slag-forge",620,390,1.3],["basalt-column",-700,100,1.25],["chain-hoist",480,-620,1.1],["molten-crack",40,700,1.2],["chitin-press",-560,560,1.1]],
+    palegrave:[["fossil-rib",-420,340,1.5],["ossuary-pillar",620,-430,1.3],["bone-tree",-700,-520,1.2],["pale-obelisk",560,560,1.3],["shattered-sarcophagus",-80,-700,1.1],["nest-spire",780,100,1.2]]
+  };
+  return Object.freeze((sets[zoneId]||[]).map(([kind,x,y,size],i)=>Object.freeze({id:zoneId+":landmark:"+i,kind,x:x*scale,y:y*scale,size})));
+}
+
+
 function buildMap(zone, halfExtent) {
   const scale = halfExtent / 1400;
   const detailScale = Math.min(1.25, scale);
@@ -40,7 +53,7 @@ function buildMap(zone, halfExtent) {
       resources.push({id:"crownfall:cache:"+i,x:chamber.x+22*scale,y:chamber.y-18*scale,radius:22*detailScale,kind:["relic","ore","fruit"][i],poi:true});
     }
     resources.push({id:"crownfall:refuge-cache",x:180*scale,y:210*scale,radius:24*detailScale,kind:"relic",poi:true});
-    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette),defensiveRings:Object.freeze([{radius:innerWallRadius,width:54*scale,kind:"inner",gates:["south"]}]),obstacles:Object.freeze([{x:-650*scale,y:390*scale,radius:72*scale,kind:"rubble"},{x:640*scale,y:-260*scale,radius:68*scale,kind:"rubble"}])});
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette),landmarks:buildLandmarks(zone.id,scale),defensiveRings:Object.freeze([{radius:innerWallRadius,width:54*scale,kind:"inner",gates:["south"]}]),obstacles:Object.freeze([{x:-650*scale,y:390*scale,radius:72*scale,kind:"rubble"},{x:640*scale,y:-260*scale,radius:68*scale,kind:"rubble"}])});
   }
   if(zone.id==="palaceward"){
     // A bespoke district map, not a procedural spoke pattern: two broken
@@ -83,7 +96,7 @@ function buildMap(zone, halfExtent) {
       roach:Object.freeze({x:-760*scale,y:180*scale}),
       spider:Object.freeze({x:-500*scale,y:620*scale})
     });
-    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),walkableRegions:Object.freeze([{kind:"annulus",innerRadius:innerRadius+32*scale,outerRadius:outerRadius-39*scale,center:Object.freeze({x:0,y:0})}]),defensiveRings:Object.freeze([{radius:innerRadius,width:64*scale,kind:"inner",gates:["north"]},{radius:outerRadius,width:78*scale,kind:"outer",gates:["south"]}]),obstacles:Object.freeze(obstacles.map(Object.freeze)),spawns});
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),landmarks:buildLandmarks(zone.id,scale),walkableRegions:Object.freeze([{kind:"annulus",innerRadius:innerRadius+32*scale,outerRadius:outerRadius-39*scale,center:Object.freeze({x:0,y:0})}]),defensiveRings:Object.freeze([{radius:innerRadius,width:64*scale,kind:"inner",gates:["north"]},{radius:outerRadius,width:78*scale,kind:"outer",gates:["south"]}]),obstacles:Object.freeze(obstacles.map(Object.freeze)),spawns});
   }
   // Hand-authored frontier layouts: each region has a distinct silhouette,
   // named chambers, side branches and its own landmark palette.
@@ -158,7 +171,7 @@ function buildMap(zone, halfExtent) {
     const obstacles=(frontier.obstacles||[]).map(o=>Object.freeze({x:o.x*scale,y:o.y*scale,radius:o.radius*scale,kind:o.kind}));
     const spawnPoints=(frontier.spawnPoints||[]).map(p=>Object.freeze({x:p.x*scale,y:p.y*scale}));
     const spawns=Object.freeze(Object.fromEntries(["scarab","mantis","roach","spider"].map((id,index)=>[id,spawnPoints[index]||Object.freeze({x:(index-1)*260*scale,y:360*scale})])));
-    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub:localHub,paths:Object.freeze(frontierPaths.map(Object.freeze)),chambers:Object.freeze(chambers.map(Object.freeze)),resources:Object.freeze(resources.map(Object.freeze)),palette:Object.freeze(frontier.palette),obstacles:Object.freeze(obstacles),spawnPoints:Object.freeze(spawnPoints),spawns});
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub:localHub,paths:Object.freeze(frontierPaths.map(Object.freeze)),chambers:Object.freeze(chambers.map(Object.freeze)),resources:Object.freeze(resources.map(Object.freeze)),palette:Object.freeze(frontier.palette),landmarks:buildLandmarks(zone.id,scale),obstacles:Object.freeze(obstacles),spawnPoints:Object.freeze(spawnPoints),spawns});
   }
 
   for (const [index, exit] of (zone.exits || []).entries()) {
@@ -182,7 +195,7 @@ function buildMap(zone, halfExtent) {
     resources.push({id:zone.id+":cache:"+index,x:p1.x*(1-t)+p2.x*t,y:p1.y*(1-t)+p2.y*t,radius:22*detailScale,kind:["fruit","root","ore","relic"][index%4],poi:true});
   }
   resources.push({id:zone.id+":heart-cache",x:hub.x+52*scale,y:hub.y+74*scale,radius:23*detailScale,kind:zone.id==="rootwild"?"fruit":zone.id==="glassfen"?"pool":zone.id==="ironhollow"?"ore":"shard",poi:true});
-  return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette)});
+  return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette),landmarks:buildLandmarks(zone.id,scale)});
 }
 
 export function getRpgTunnelMap(zone, halfExtent=1400) {

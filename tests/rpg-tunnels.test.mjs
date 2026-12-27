@@ -6,7 +6,9 @@ const zone={id:"rootwild",level:1,hue:112,foes:["Mossback"],exits:[{side:"east",
 
 test("tunnel map connects the central chamber to each registered gate",()=>{
  const map=getRpgTunnelMap(zone,1400);
- assert.equal(map.paths.length,4);
+ assert.equal(map.paths.length,6);
+ assert.equal(map.paths.filter(path=>path.gate).length,2);
+ assert.equal(map.paths.filter(path=>path.branch).length,4);
  for(const path of map.paths.filter(p=>p.gate)){
   const end=path.points.at(-1);
   assert.ok(Math.abs(end.x)>1200||Math.abs(end.y)>1200);

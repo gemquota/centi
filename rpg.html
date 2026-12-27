@@ -1757,6 +1757,19 @@
 #rpg-settings{position:fixed;top:max(60px,calc(env(safe-area-inset-top) + 52px));right:max(10px,env(safe-area-inset-right));z-index:91;width:min(300px,calc(100vw - 20px));max-height:70dvh;overflow:auto;padding:14px;border:1px solid #426273;border-radius:14px;background:rgba(7,18,27,.97);color:#d9f5ef;box-shadow:0 12px 38px #000b;display:none}
 #rpg-settings.open{display:block}
 #rpg-settings h3{margin:0 0 10px;font:800 13px system-ui;letter-spacing:.08em;color:#38f2c7}
+#rpg-settings .settings-subhead{margin:18px 0 8px;padding-top:12px;border-top:1px solid #294452}
+#rpg-settings .hud-bar{position:static;inset:auto;width:100%;max-width:none;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:0;border:0;border-radius:0;background:transparent;backdrop-filter:none;z-index:auto}
+#rpg-settings .hud-left{flex-wrap:wrap;gap:8px}
+#rpg-settings .hud-title{font-size:10px}
+#rpg-settings .hud-metrics{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:10px}
+#rpg-settings .hud-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#rpg-settings .hud-actions>*{min-width:0;width:100%}
+#rpg-settings .hud-actions a{display:flex;min-width:0}
+#rpg-settings .hud-actions a button{width:100%}
+#rpg-settings .hud-actions button,#rpg-settings .hud-actions select{min-width:0;width:100%;padding:7px 6px;font-size:10px}
+#rpg-settings .view-toggle{flex:1;justify-content:center}
+#rpg-settings .view-toggle button{flex:1;min-height:30px}
+#rpg-settings{width:min(360px,calc(100vw - 20px));max-height:82dvh}
 #rpg-settings .setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #203947;font:12px system-ui}
 #rpg-settings input{accent-color:#38f2c7;width:19px;height:19px}
 #rpg-settings .setting-note{font:10px/1.45 system-ui;color:#91aab6;margin:8px 0 0}
@@ -1776,12 +1789,13 @@
   <label class="setting-row" for="setting-combat"><span>Combat controls</span><input id="setting-combat" type="checkbox" checked></label>
   <label class="setting-row" for="setting-control-hints"><span>Control hints</span><input id="setting-control-hints" type="checkbox" checked></label>
   <p class="setting-note">Hide touch controls when using tap-to-walk or an external controller. Keyboard controls remain available.</p>
+  <h3 class="settings-subhead">ARENA &amp; SIMULATION</h3>
 </section>
 
 <div id="rpg-hud" aria-live="polite"><div class="rpg-head"><span>🦂 CENTI: WILDS</span><span id="rpg-level">LVL 1</span></div><div class="rpg-zone" id="rpg-zone-name">THE ROOTWILD · SAFE FRONTIER</div><div class="rpg-xp"><i id="rpg-xp-fill"></i></div><div class="rpg-meta"><span id="rpg-xp-label">0 / 100 XP</span><span id="rpg-points">0 talent points</span></div><div class="rpg-actions"><button id="rpg-world-btn">WORLD MAP</button><button id="rpg-skills-btn">SKILLS</button><button id="rpg-char-btn">EVOLUTION</button></div></div>
 <div class="rpg-toast" id="rpg-toast"></div>
 <div id="rpg-tutorial"><div class="eyebrow" id="rpg-tutorial-step">FIELD GUIDE · 01 / 05</div><h3 id="rpg-tutorial-title">Wake beneath the roots</h3><p id="rpg-tutorial-copy">Move through the tunnel.</p><div class="row"><button id="rpg-tutorial-next" disabled>Continue</button><button class="skip" id="rpg-tutorial-skip">Skip guide</button></div></div>
-<div class="rpg-panel" id="rpg-world-panel"><button class="rpg-close" data-rpg-close>✕</button><h2>World map</h2><p>Regional route graph above; detailed walkable map below. Gates, chambers, ramparts, ruins, caches and live creature positions all use the playable zone geometry.</p><div style="width:100%;border:1px solid rgba(190,160,112,.35);border-radius:14px;background:#111714;overflow:hidden"><canvas id="rpg-world-overview" width="900" height="320" style="display:block;width:100%;height:auto"></canvas></div><div style="width:100%;max-height:44vh;overflow:hidden;border:1px solid rgba(190,160,112,.35);border-radius:14px;background:#111714;margin-top:10px"><canvas id="rpg-zone-map" width="900" height="900" style="display:block;width:100%;height:auto;max-height:44vh;object-fit:contain"></canvas></div><div id="rpg-map-caption" class="eyebrow" style="margin:8px 0 14px">CURRENT REGION</div><div class="rpg-grid" id="rpg-zone-list"></div></div>
+<div class="rpg-panel" id="rpg-world-panel"><button class="rpg-close" data-rpg-close>✕</button><h2>World map</h2><p>The realm graph is built from the same gate registry used by travel. The regional chart below shows the actual tunnels, chambers, obstacles, caches and live positions.</p><div style="width:100%;border:1px solid rgba(190,160,112,.35);border-radius:14px;background:#111714;overflow:hidden"><canvas id="rpg-world-overview" width="900" height="640" style="display:block;width:100%;height:auto"></canvas></div><div style="width:100%;max-height:44vh;overflow:hidden;border:1px solid rgba(190,160,112,.35);border-radius:14px;background:#111714;margin-top:10px"><canvas id="rpg-zone-map" width="900" height="900" style="display:block;width:100%;height:auto;max-height:44vh;object-fit:contain"></canvas></div><div id="rpg-map-caption" class="eyebrow" style="margin:8px 0 14px">CURRENT REGION</div><div class="rpg-grid" id="rpg-zone-list"></div></div>
 <div class="rpg-panel" id="rpg-skills-panel"><button class="rpg-close" data-rpg-close>✕</button><h2>Combat disciplines</h2><p>Spend talent points to evolve the combat body. Nodes are persistent and their effects apply to the existing fighting engine.</p><div class="rpg-grid" id="rpg-talent-list"></div></div>
 <div class="rpg-panel" id="rpg-char-panel"><button class="rpg-close" data-rpg-close>✕</button><h2>Specialisation</h2><p>Choose a biological combat doctrine. Your choice changes the bonuses that shape your build.</p><div class="rpg-grid" id="rpg-spec-list"></div></div>
 
@@ -1891,11 +1905,11 @@
     </div>
     <!-- 2D / 3D View Switcher -->
     <div class="view-toggle" title="Switch between 2D Top-Down and 3D WebGL Views (V)">
-      <button type="button" id="toggle-view-2d" class="active">2D</button>
-      <button type="button" id="toggle-view-3d">3D</button>
+      <button type="button" id="toggle-view-2d">2D</button>
+      <button type="button" id="toggle-view-3d" class="active">3D</button>
     </div>
     <!-- 3D Camera Zoom Controls (visible in 3D mode) -->
-    <div class="view-toggle" id="cam3d-zoom-controls" style="display:none;" title="3D Camera Zoom (Scroll / Pinch / - / + / 0)">
+    <div class="view-toggle" id="cam3d-zoom-controls" style="display:inline-flex;" title="3D Camera Zoom (Scroll / Pinch / - / + / 0)">
       <button type="button" id="btn-zoom3d-out" title="Zoom Out (-)">−</button>
       <button type="button" id="btn-zoom3d-reset" title="Reset 3D Camera (0)">◎</button>
       <button type="button" id="btn-zoom3d-in" title="Zoom In (+)">+</button>
@@ -2679,7 +2693,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     paused: true,
     autoFight: false,
     arenaType: "square",
-    viewMode: "2d" // "2d" or "3d"
+    viewMode: "3d" // "3d" is the default; 2D remains available in Settings
   };
 
   const MEAT_PHASES = {
@@ -10423,6 +10437,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
   // Settings own the visibility of the inherited arena touch controls.
   const settingsPanel = document.getElementById("rpg-settings");
+  const arenaMenu = document.querySelector(".hud-bar");
+  if (settingsPanel && arenaMenu && !settingsPanel.contains(arenaMenu)) settingsPanel.appendChild(arenaMenu);
   const settingsTrigger = document.getElementById("rpg-settings-trigger");
   const joystickToggle = document.getElementById("setting-joystick");
   const combatToggle = document.getElementById("setting-combat");
@@ -11108,25 +11124,22 @@ const RPG_SPECS = [
  {id:"wraith",name:"Wraith",desc:"Mobile ambusher. +18% speed, -6% maximum vitality.",apply:p=>{p.traits.speed=(p.traits.speed||1)*1.18;p.maxHealth*=.94;p.currentHp=Math.min(p.currentHp,p.maxHealth)}}
 ];
 const RPG_KEY="centi-rpg-profile-v1";
-let rpgState={xp:0,level:1,skillPoints:0,zone:"crownfall",spec:null,talents:{},zoneKills:0,discoveredZones:["crownfall"],collectedResources:[],tutorialDone:false,loadoutChosen:false,loadout:"",campaignVersion:1};
-try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1){rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["crownfall"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone,loadoutChosen:!!saved.data?.loadoutChosen,loadout:saved.data?.loadout||""};if(saved.data?.campaignVersion!==1){rpgState.zone="crownfall";rpgState.tutorialDone=false;rpgState.loadoutChosen=false;rpgState.loadout="";rpgState.discoveredZones=[...new Set(["crownfall",...(rpgState.discoveredZones||[])])];rpgState.campaignVersion=1}}}catch(_){ }
+let rpgState={xp:0,level:1,skillPoints:0,zone:"crownfall",spec:null,talents:{},zoneKills:0,discoveredZones:["crownfall"],collectedResources:[],tutorialDone:false,loadoutChosen:false,loadout:"",campaignVersion:2};
+try{const saved=JSON.parse(localStorage.getItem(RPG_KEY)||"null");if(saved&&saved.version===1){rpgState={...rpgState,...saved.data,talents:saved.data?.talents||{},discoveredZones:saved.data?.discoveredZones||["crownfall"],collectedResources:saved.data?.collectedResources||[],tutorialDone:!!saved.data?.tutorialDone,loadoutChosen:!!saved.data?.loadoutChosen,loadout:saved.data?.loadout||""};if(saved.data?.campaignVersion!==2){rpgState.zone="crownfall";rpgState.tutorialDone=false;rpgState.loadoutChosen=false;rpgState.loadout="";rpgState.discoveredZones=[...new Set(["crownfall",...(rpgState.discoveredZones||[])])];rpgState.campaignVersion=2}}}catch(_){ }
 function rpgCanEngage(a,b){
+  if(!rpgState.tutorialDone&&rpgState.zone==="crownfall"&&b?.isPlayer){if(rpgTutorialStep<4)return false;if(a?.rpgRole!=="invasion-vanguard"||!rpgTutorialAttacked)return false;}
   return canRpgEngage(a,b,rpgState.zone);
 }
 let rpgLastKills=STATS.kills;
 
 let rpgTutorialStep=0,rpgTutorialMove=0,rpgTutorialLastPos=null,rpgTutorialJumped=false,rpgTutorialAttacked=false,rpgTutorialGuarded=false,rpgTutorialDashed=false,rpgTutorialSpecialed=false,rpgTutorialGathered=rpgState.collectedResources.includes("rootwild:heart-cache"),rpgTutorialAideSpoken=false,rpgTutorialAide=null,rpgTutorialEnemy=null;
 const RPG_TUTORIAL_STEPS=[
- {title:"Crownfall · Before the breach",copy:"The citadel is still standing, for the moment. Find the quartermaster's aide in the courtyard. The palace is full of centipedes, not people, and the aide has been trying to get the royal guard organised.",ready:()=>rpgTutorialAideSpoken,button:"Continue"},
- {title:"The quartermaster's field kit",copy:"The aide has recovered a royal shortblade and a citadel buckler. Equip both before leaving the courtyard.",ready:()=>!!rpgState.loadoutChosen,button:"Continue"},
- {title:"Learn to move",copy:"Drag the left movement control and explore the safe courtyard. The breach has not happened yet.",ready:()=>rpgTutorialMove>150,button:"Continue"},
- {title:"Vault the fallen masonry",copy:"Use the prominent JUMP button above your main attack to clear the practice rubble.",ready:()=>rpgTutorialJumped,button:"Continue"},
- {title:"The breach",copy:"The Grasshopper Dominion has broken the outer wall. The first raider is pushing through. Use your primary attack to drive it back.",ready:()=>rpgTutorialAttacked,button:"Continue"},
- {title:"Hold behind your shield",copy:"Tap and hold GUARD to brace against the vanguard. Watch its approach and block the strike.",ready:()=>rpgTutorialGuarded,button:"Continue"},
- {title:"Break contact",copy:"Use DASH to cross the exposed courtyard and avoid being surrounded.",ready:()=>rpgTutorialDashed,button:"Continue"},
- {title:"Use your centipede technique",copy:"Try your special action once. Your inherited venom and close-range techniques remain available alongside the royal kit.",ready:()=>rpgTutorialSpecialed,button:"Continue"},
- {title:"Drive back the vanguard",copy:"Defeat the single Grasshopper Vanguard. The palace position is lost; the kingdom is not. No endless enemy swarm.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Continue"},
- {title:"Escape through the breach",copy:"Follow the long southern breach tunnel out of Crownfall. The evacuation route leads into the Outer Ward, where the next chapter begins.",ready:()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);return !!p&&p.y-ARENA.cy>900&&Math.abs(p.x-ARENA.cx)<520},button:"Complete prologue"}
+ {title:"Find your quartermaster",copy:"You are safe inside the Inner Wall Refuge. Move toward the green centipede beside the broken armoury and tap SPEAK TO THE AIDE. No enemies can attack during this briefing.",ready:()=>rpgTutorialAideSpoken,button:"Continue"},
+ {title:"Take the field kit",copy:"The aide has set aside a royal shortblade and citadel buckler. Equip the kit here. Your normal centipede abilities remain available.",ready:()=>!!rpgState.loadoutChosen,button:"Continue"},
+ {title:"Learn to move",copy:"Drag the left-side joystick to move around the refuge. You need to travel a short distance before the guide advances. Tap the ground to set a walking destination.",ready:()=>rpgTutorialMove>150,button:"Continue"},
+ {title:"Vault the rubble",copy:"Use JUMP, the large button directly above your main attack. Clear the fallen masonry. The guide records the jump when you use the button or become airborne.",ready:()=>rpgTutorialJumped,button:"Continue"},
+ {title:"The vanguard breach",copy:"One Grasshopper Vanguard is waiting down the breach tunnel. Approach it and strike first. It will remain dormant until you attack. GUARD blocks its counterattack; DASH creates space. Defeat this one raider to continue.",ready:()=>!!rpgTutorialEnemy?.dead,button:"Continue"},
+ {title:"Leave Crownfall",copy:"Follow the southern tunnel to the breach marker. The route opens into the Outer Ward. The rest of the world is yours to explore from there.",ready:()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);return !!p&&p.y-ARENA.cy>900&&Math.abs(p.x-ARENA.cx)<520},button:"Complete prologue"}
 ];
 let rpgTutorialRenderKey="";
 function rpgTutorialRender(){
@@ -11138,7 +11151,7 @@ function rpgTutorialRender(){
  const ready=!!step.ready(),key=rpgTutorialStep+":"+ready;
  if(key===rpgTutorialRenderKey)return;rpgTutorialRenderKey=key;
  panel.classList.add("show");
- document.getElementById("rpg-tutorial-step").textContent="CROWNFALL · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 08";
+ document.getElementById("rpg-tutorial-step").textContent="CROWNFALL · "+String(rpgTutorialStep+1).padStart(2,"0")+" / 06";
  document.getElementById("rpg-tutorial-title").textContent=step.title;
  document.getElementById("rpg-tutorial-copy").textContent=step.copy;
  const next=document.getElementById("rpg-tutorial-next");next.textContent=step.button;next.disabled=!ready;
@@ -11146,12 +11159,13 @@ function rpgTutorialRender(){
 function rpgTutorialSpawnEnemy(){
  if(rpgTutorialEnemy&&!rpgTutorialEnemy.dead)return;
  const zone=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES.find(z=>z.id==="crownfall"),map=getRpgTunnelMap(zone,ARENA.squareHalf),route=map.paths.find(path=>path.gate)||map.paths[0];
- const point=route.points[Math.min(1,route.points.length-1)];
+ const point=route.points[Math.min(2,route.points.length-1)];
  const grasshopper=RPG_ARTHROPODS.grasshopper;
  const foe=new Centipede(nextId++,grasshopper.name,ARENA.cx+point.x,ARENA.cy+point.y,grasshopper.segments,{...grasshopper,carnivory:.18});
  applyRpgArthropodMorphology(foe,"grasshopper");
- foe.rpgFaction="grasshopper-dominion";foe.rpgRole="invasion-vanguard";foe.rpgPassive=true;foe.rpgAggroRadius=520;centipedes.push(foe);rpgTutorialEnemy=foe;
+ foe.rpgFaction="grasshopper-dominion";foe.rpgRole="invasion-vanguard";foe.rpgPassive=true;foe.rpgDormant=true;foe.rpgAggroRadius=0;centipedes.push(foe);rpgTutorialEnemy=foe;
 }
+function rpgTutorialStartCombat(){if(rpgState.tutorialDone||rpgState.zone!=="crownfall"||rpgTutorialStep!==4||!rpgTutorialEnemy||rpgTutorialEnemy.dead)return;rpgTutorialAttacked=true;rpgTutorialEnemy.rpgDormant=false;rpgTutorialEnemy.rpgPassive=false;rpgTutorialRender();}
 function rpgTutorialAdvance(){
  if(rpgState.tutorialDone)return;
  const step=RPG_TUTORIAL_STEPS[rpgTutorialStep];if(!step?.ready())return;
@@ -11159,7 +11173,7 @@ function rpgTutorialAdvance(){
   rpgState.tutorialDone=true;rpgSave();rpgAwardXP(110,"field guide completed");rpgTutorialRender();rpgToast("Field guide complete · the tunnels are yours");return;
  }
  rpgTutorialStep++;
- if(rpgTutorialStep===8)rpgTutorialSpawnEnemy();
+ if(rpgTutorialStep===4)rpgTutorialSpawnEnemy();
  rpgTutorialRender();
 }
 function rpgTickTutorial(dt){
@@ -11189,7 +11203,8 @@ const rpgEquipBtn=document.createElement("button");rpgEquipBtn.id="rpg-tutorial-
 rpgEquipBtn.addEventListener("click",()=>{if(rpgState.loadoutChosen)return;const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p)return;p.traits.attack=(p.traits.attack||1)*1.12;p.traits.defense=(p.traits.defense||1)*1.18;p.rpgWeapon="royal-shortblade";p.rpgShield="citadel-buckler";rpgState.loadoutChosen=true;rpgState.loadout="royal-sword-and-shield";rpgSave();rpgTutorialRender();rpgToast("Royal shortblade and buckler equipped")});
 document.getElementById("rpg-tutorial-skip").addEventListener("click",()=>{if(rpgTutorialEnemy)rpgTutorialEnemy.dead=true;rpgState.tutorialDone=true;rpgSave();rpgTutorialRender();rpgToast("Field guide skipped")});
 document.getElementById("act-vault").addEventListener("pointerdown",()=>{rpgTutorialJumped=true},{capture:true});
-document.getElementById("act-primary").addEventListener("pointerdown",()=>{rpgTutorialAttacked=true},{capture:true});
+document.getElementById("act-primary").addEventListener("pointerdown",rpgTutorialStartCombat,{capture:true});
+  window.addEventListener("keydown",e=>{if(!e.repeat&&(e.code==="Space"||e.code==="Digit1"))rpgTutorialStartCombat();},true);
 document.getElementById("act-guard").addEventListener("pointerdown",()=>{rpgTutorialGuarded=true},{capture:true});
 document.getElementById("act-dash").addEventListener("pointerdown",()=>{rpgTutorialDashed=true},{capture:true});
 document.getElementById("act-special").addEventListener("pointerdown",()=>{rpgTutorialSpecialed=true},{capture:true});
@@ -11270,37 +11285,28 @@ function rpgOpen(id){document.querySelectorAll(".rpg-panel").forEach(p=>p.classL
 function rpgRenderZones(){const host=document.getElementById("rpg-zone-list");host.innerHTML="";const current=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES[0];for(const z of RPG_ZONES){const route=current.exits.find(e=>e.to===z.id),card=document.createElement("div");card.className="rpg-card";const known=rpgState.discoveredZones.includes(z.id);card.innerHTML="<strong>"+z.name+"</strong><small>"+z.tag+" · Recommended level "+z.level+"<br>"+z.desc+"<br>"+(z.id===current.id?"YOU ARE HERE":route?"Exit "+route.side.toUpperCase()+" · Gate requirement: level "+route.unlock:known?"Previously visited · No direct route":"Unexplored region")+"</small>";const b=document.createElement("button");b.textContent=z.id===current.id?"CURRENT REGION":route?"TRAVEL THROUGH WORLD GATE": "NO DIRECT ROUTE";b.disabled=z.id===current.id||!route||rpgState.level<route.unlock;b.addEventListener("click",()=>rpgToast("Find the "+route.side+" gate and travel on foot"));card.appendChild(b);host.appendChild(card)}rpgRenderWorldOverview();rpgRenderZoneMap()}
 function rpgRenderWorldOverview(){
  const canvas=document.getElementById("rpg-world-overview");if(!canvas)return;
- const ctx=canvas.getContext("2d"),nodes={crownfall:[450,42],palaceward:[450,116],rootwild:[450,202],glassfen:[710,202],ironhollow:[190,260],palegrave:[710,276]};
- ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#111714";ctx.fillRect(0,0,canvas.width,canvas.height);
- const links=[["crownfall","palaceward"],["palaceward","rootwild"],["rootwild","glassfen"],["rootwild","ironhollow"],["glassfen","palegrave"],["ironhollow","palegrave"]];
- ctx.lineWidth=9;ctx.strokeStyle="rgba(173,151,112,.72)";
- for(const [a,b] of links){const [x1,y1]=nodes[a],[x2,y2]=nodes[b];ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
- const names={crownfall:"CROWNFALL",palaceward:"OUTER WARD",rootwild:"ROOTWILD",glassfen:"GLASSFEN",ironhollow:"IRONHOLLOW",palegrave:"PALEGRAVE"};
- for(const [id,[x,y]] of Object.entries(nodes)){
-  const current=id===rpgState.zone,known=rpgState.discoveredZones.includes(id);
-  ctx.beginPath();ctx.arc(x,y, current?23:18,0,Math.PI*2);ctx.fillStyle=current?"#48e7c5":known?"#c59d62":"#3d4942";ctx.fill();
-  ctx.strokeStyle=current?"#e0fff6":known?"#f0d7a9":"#748177";ctx.lineWidth=current?6:3;ctx.stroke();
-  ctx.fillStyle=current?"#d9fff4":"#d5d0c2";ctx.font="bold 22px ui-monospace,monospace";ctx.textAlign="center";ctx.fillText(names[id],x,y+39);
- }
- ctx.textAlign="left";ctx.font="bold 17px ui-monospace,monospace";ctx.fillStyle="#48e7c5";ctx.fillText("CURRENT REGION",24,30);
- ctx.fillStyle="#c59d62";ctx.fillText("DISCOVERED",24,58);ctx.fillStyle="#748177";ctx.fillText("UNEXPLORED",24,86);
+ const ctx=canvas.getContext("2d"),W=canvas.width,H=canvas.height,nodes={crownfall:[450,72],palaceward:[450,190],rootwild:[450,320],glassfen:[700,440],ironhollow:[200,440],palegrave:[450,510]},colours={crownfall:"#d9ad72",palaceward:"#c9a77d",rootwild:"#80c78b",glassfen:"#67d5c8",ironhollow:"#d49a6c",palegrave:"#b7a0e8"};
+ ctx.clearRect(0,0,W,H);const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#111d1b");bg.addColorStop(1,"#090f13");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<34;i++){const x=(i*197)%W,y=(i*113)%H;ctx.fillStyle="rgba(180,205,178,.10)";ctx.beginPath();ctx.arc(x,y,1+(i%3),0,Math.PI*2);ctx.fill()}
+ const seen=new Set();for(const zone of RPG_ZONES)for(const exit of zone.exits||[]){const key=[zone.id,exit.to].sort().join("|");if(seen.has(key)||!nodes[zone.id]||!nodes[exit.to])continue;seen.add(key);const [x1,y1]=nodes[zone.id],[x2,y2]=nodes[exit.to],dx=x2-x1,dy=y2-y1;ctx.save();ctx.lineCap="round";ctx.strokeStyle="rgba(172,148,112,.16)";ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo((x1+x2)/2-dy*.08,(y1+y2)/2+dx*.08,x2,y2);ctx.stroke();ctx.strokeStyle="rgba(210,187,145,.72)";ctx.lineWidth=4;ctx.setLineDash([10,10]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo((x1+x2)/2-dy*.08,(y1+y2)/2+dx*.08,x2,y2);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
+ const labels={crownfall:"CROWNFALL",palaceward:"OUTER WARD",rootwild:"ROOTWILD",glassfen:"GLASSFEN",ironhollow:"IRONHOLLOW",palegrave:"PALEGRAVE"};
+ for(const zone of RPG_ZONES){const point=nodes[zone.id];if(!point)continue;const [x,y]=point,current=zone.id===rpgState.zone,known=rpgState.discoveredZones.includes(zone.id),col=colours[zone.id]||"#a9b8ad";ctx.save();ctx.shadowColor=col;ctx.shadowBlur=current?24:known?12:0;ctx.beginPath();ctx.arc(x,y,current?34:27,0,Math.PI*2);ctx.fillStyle=current?"#e8fff4":known?col:"#263631";ctx.fill();ctx.shadowBlur=0;ctx.lineWidth=current?6:3;ctx.strokeStyle=current?"#f4fff9":known?"#e6d2ae":"#60736a";ctx.stroke();ctx.beginPath();ctx.arc(x,y,current?42:34,0,Math.PI*2);ctx.strokeStyle=current?"rgba(98,245,208,.7)":"rgba(188,202,181,.18)";ctx.lineWidth=2;ctx.stroke();ctx.textAlign="center";ctx.fillStyle=current?"#eafff8":known?"#d9e4d9":"#82918a";ctx.font="800 17px system-ui";ctx.fillText(labels[zone.id]||zone.name.toUpperCase(),x,y+58);ctx.font="11px system-ui";ctx.fillStyle="#91a99f";ctx.fillText("LV "+zone.level+"  ·  "+(known?"DISCOVERED":"UNEXPLORED"),x,y+76);if(current){ctx.font="900 10px system-ui";ctx.fillStyle="#58f0ca";ctx.fillText("YOU ARE HERE",x,y-52)}ctx.restore()}
+ ctx.textAlign="left";ctx.font="800 12px system-ui";ctx.fillStyle="#58f0ca";ctx.fillText("THE CROWN REALMS",26,30);ctx.font="11px system-ui";ctx.fillStyle="#91a99f";ctx.fillText("Routes follow the same gate registry used by travel · discover regions by moving through the world",26,H-18);
 }
 function rpgRenderZoneMap(){
  const canvas=document.getElementById("rpg-zone-map");if(!canvas)return;
- const ctx=canvas.getContext("2d"),size=canvas.width,zone=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES[0],half=ARENA.squareHalf||1400;
- ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,size,size);ctx.fillStyle="#111714";ctx.fillRect(0,0,size,size);
- const scale=(size-70)/(half*2);ctx.translate(size*.5,size*.5);ctx.scale(scale,scale);
- drawRpgTunnelMap(ctx,zone,half,{minX:-half,minY:-half,maxX:half,maxY:half},rpgState.collectedResources);
- if(zone.id==="crownfall")rpgDrawCrownfallSetpiece(ctx);
- for(const exit of zone.exits){const gate=zone.id==="palaceward"?{x:0,y:exit.side==="south"?half*.78:-half*.34}:{x:exit.side==="south"?0:exit.side==="east"?half*.9:exit.side==="west"?-half*.9:0,y:exit.side==="south"?half*.9:exit.side==="north"?-half*.9:0};ctx.fillStyle="#6bf3d2";ctx.strokeStyle="#d8fff4";ctx.lineWidth=8;ctx.beginPath();ctx.arc(gate.x,gate.y,30,0,Math.PI*2);ctx.fill();ctx.stroke()}
- for(const creature of centipedes){if(creature.dead)continue;ctx.fillStyle=creature.isPlayer?"#42f3ce":"#ff7c61";ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(creature.x-ARENA.cx,creature.y-ARENA.cy,creature.isPlayer?25:17,0,Math.PI*2);ctx.fill();ctx.stroke()}
- ctx.setTransform(1,0,0,1,0,0);
- const caption=document.getElementById("rpg-map-caption");if(caption)caption.textContent=zone.name.toUpperCase()+" · "+zone.tag.toUpperCase()+" · "+zone.exits.length+" GATES · "+(centipedes.filter(c=>!c.dead&&!c.isPlayer).length)+" HOSTILE CREATURES";
+ const ctx=canvas.getContext("2d"),size=canvas.width,zone=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES[0],half=ARENA.squareHalf||1400,map=getRpgTunnelMap(zone,half);
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,size,size);const bg=ctx.createLinearGradient(0,0,size,size);bg.addColorStop(0,"#101c19");bg.addColorStop(1,"#090f13");ctx.fillStyle=bg;ctx.fillRect(0,0,size,size);
+ const scale=(size-90)/(half*2);ctx.translate(size*.5,size*.5);ctx.scale(scale,scale);drawRpgTunnelMap(ctx,zone,half,{minX:-half,minY:-half,maxX:half,maxY:half},rpgState.collectedResources);
+ ctx.save();ctx.textAlign="center";ctx.font="bold 24px system-ui";ctx.fillStyle="rgba(237,225,197,.82)";for(const chamber of map.chambers||[]){if(!chamber.name)continue;ctx.fillText(chamber.name.toUpperCase(),chamber.x,chamber.y+chamber.radius*.48)}
+ for(const exit of zone.exits){const path=map.paths.find(p=>p.gate===exit.side),point=path?.points?.[path.points.length-1];if(!point)continue;ctx.save();ctx.translate(point.x,point.y);ctx.shadowColor="#65f3d2";ctx.shadowBlur=24;ctx.fillStyle="#65f3d2";ctx.strokeStyle="#e4fff7";ctx.lineWidth=9;ctx.beginPath();ctx.arc(0,0,42,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle="#08221e";ctx.font="900 24px system-ui";ctx.fillText("⇢",0,9);ctx.fillStyle="#caffef";ctx.font="bold 22px system-ui";ctx.fillText((RPG_ZONES.find(z=>z.id===exit.to)?.name||exit.to).toUpperCase(),0,-66);ctx.restore()}
+ for(const creature of centipedes){if(creature.dead)continue;ctx.beginPath();ctx.arc(creature.x-ARENA.cx,creature.y-ARENA.cy,creature.isPlayer?34:23,0,Math.PI*2);ctx.fillStyle=creature.isPlayer?"#42f3ce":"#ff947b";ctx.strokeStyle="#fff";ctx.lineWidth=7;ctx.fill();ctx.stroke()}
+ ctx.restore();ctx.setTransform(1,0,0,1,0,0);const caption=document.getElementById("rpg-map-caption");if(caption)caption.textContent=zone.name.toUpperCase()+" · "+zone.tag.toUpperCase()+" · "+zone.exits.length+" GATES · "+(centipedes.filter(c=>!c.dead&&!c.isPlayer).length)+" CREATURES";
 }
 function rpgRenderTalents(){const host=document.getElementById("rpg-talent-list");host.innerHTML="";for(const t of RPG_TALENTS){const rank=rpgState.talents[t.id]||0,card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+t.branch+" · "+t.name+"</strong><small>"+t.desc+"<br>Rank "+rank+" / "+t.max+"</small>";const b=document.createElement("button");b.textContent=rank>=t.max?"MAX RANK":"UNLOCK · 1 POINT";b.disabled=rank>=t.max||rpgState.skillPoints<1;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before applying talents");return}rpgState.skillPoints--;rpgState.talents[t.id]=rank+1;t.apply(p);rpgSave();rpgRenderTalents();rpgRefresh();rpgToast(t.name+" upgraded")});card.appendChild(b);host.appendChild(card)}}
 function rpgRenderSpecs(){const host=document.getElementById("rpg-spec-list");host.innerHTML="";for(const s of RPG_SPECS){const card=document.createElement("div");card.className="rpg-card";card.innerHTML="<strong>"+s.name+"</strong><small>"+s.desc+"</small>";const b=document.createElement("button");b.textContent=rpgState.spec===s.id?"ACTIVE":rpgState.spec?"SPECIALISATION LOCKED":"CHOOSE DOCTRINE";b.disabled=!!rpgState.spec;b.addEventListener("click",()=>{const p=centipedes.find(c=>c.isPlayer&&!c.dead);if(!p){rpgToast("Respawn before choosing");return}s.apply(p);rpgState.spec=s.id;rpgSave();rpgRenderSpecs();rpgToast(s.name+" specialisation chosen")});card.appendChild(b);host.appendChild(card)}}
 let rpgTransitionUntil=0,rpgGateNoticeAt=0,rpgMapLastDraw=0;
-function rpgGatePosition(side){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(zone?.id==="palaceward"){const inner=ARENA.squareHalf*.34,outer=ARENA.squareHalf*.78;return{x:ARENA.cx,y:ARENA.cy+(side==="south"?outer:side==="north"?-inner:0)}}const d=ARENA.squareHalf*(zone?.id==="crownfall"?.90:.82);return{x:ARENA.cx+(side==="east"?d:side==="west"?-d:0),y:ARENA.cy+(side==="south"?d:side==="north"?-d:0)}}
+function rpgGatePosition(side){const zone=RPG_ZONES.find(z=>z.id===rpgState.zone);if(!zone)return{x:ARENA.cx,y:ARENA.cy};const map=getRpgTunnelMap(zone,ARENA.squareHalf),path=map.paths.find(p=>p.gate===side),point=path?.points?.[path.points.length-1];return point?{x:ARENA.cx+point.x,y:ARENA.cy+point.y}:{x:ARENA.cx,y:ARENA.cy}}
 function rpgEnterZone(id,entrySide=null){
   const zone=RPG_ZONES.find(z=>z.id===id);if(!zone||rpgState.level<zone.unlock)return;
   const p=centipedes.find(c=>c.isPlayer);if(!p){rpgToast("Player organism unavailable");return}
@@ -11316,7 +11322,7 @@ function rpgEnterZone(id,entrySide=null){
   if(shouldSpawn){
     const spawnSpecs=zone.id==="palaceward"?["scarab","mantis","roach","spider"]:zone.id==="glassfen"?["spider","roach","mantis"]:zone.id==="ironhollow"?["scarab","scarab","mantis"]:zone.id==="palegrave"?["spider","scarab","mantis"]:["roach","mantis","scarab"];
     spawnSpecs.forEach((speciesId,index)=>{
-      const form=RPG_ARTHROPODS[speciesId],point=map.spawns?.[speciesId]||{x:(index-1)*260,y:360};
+      const form=RPG_ARTHROPODS[speciesId],point=map.spawnPoints?.[index]||map.spawns?.[speciesId]||{x:(index-1)*260,y:360};
       const foe=new Centipede(nextId++,form.name,ARENA.cx+point.x,ARENA.cy+point.y,form.segments,{...form});
       applyRpgArthropodMorphology(foe,speciesId);
       foe.rpgFaction="arthropod-wild";foe.rpgRole="wild-arthropod";foe.rpgPassive=true;foe.rpgAggroRadius=zone.id==="palaceward"?620:420;centipedes.push(foe);
@@ -11384,6 +11390,8 @@ rpgRefresh();rpgRenderZones();rpgRenderTalents();rpgRenderSpecs();rpgTutorialRen
   resizeCanvases();
   resetArena();
   rpgEnterZone(rpgState.zone);
+  toggleViewMode("3d");
+  const launchPlayer=centipedes.find(c=>c.isPlayer&&!c.dead);if(launchPlayer&&threeSceneReady)resetThreeCamera(launchPlayer);
 
   // A fresh launch should be live. resetArena() intentionally pauses when
   // invoked by the Reset button, so only override that state during startup.

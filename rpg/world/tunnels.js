@@ -85,6 +85,82 @@ function buildMap(zone, halfExtent) {
     });
     return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze({floor:"#3c3832",wall:"#171a1b",edge:"#9a8668",glow:"#e2bd79",accent:"#c5a77a"}),walkableRegions:Object.freeze([{kind:"annulus",innerRadius:innerRadius+32*scale,outerRadius:outerRadius-39*scale,center:Object.freeze({x:0,y:0})}]),defensiveRings:Object.freeze([{radius:innerRadius,width:64*scale,kind:"inner",gates:["north"]},{radius:outerRadius,width:78*scale,kind:"outer",gates:["south"]}]),obstacles:Object.freeze(obstacles.map(Object.freeze)),spawns});
   }
+  // Hand-authored frontier layouts: each region has a distinct silhouette,
+  // named chambers, side branches and its own landmark palette.
+  const frontier = {
+    rootwild: {
+      hub:{x:0,y:0,radius:252,name:"Heartroot Hollow"},
+      palette:{floor:"#203b2b",wall:"#08170f",edge:"#638b5d",glow:"#a2ed8b",accent:"#d2e6a4"},
+      routes:{north:[[-110,-360],[170,-700]],east:[[390,-90],[760,170]],south:[[-150,360],[190,760]]},
+      chambers:[
+        {x:-560,y:-330,radius:178,name:"Moss Cathedral",anchor:{x:-150,y:-100},kind:"root"},
+        {x:610,y:-330,radius:166,name:"Resin Orchard",anchor:{x:240,y:-120},kind:"fruit"},
+        {x:-530,y:650,radius:192,name:"Refuge Burrow",anchor:{x:-120,y:380},kind:"relic"},
+        {x:590,y:610,radius:174,name:"Spore Reservoir",anchor:{x:180,y:460},kind:"pool"}
+      ],
+      obstacles:[{x:310,y:330,radius:66,kind:"root-knuckle"},{x:-310,y:260,radius:54,kind:"fallen-root"},{x:360,y:-520,radius:48,kind:"fungal-spire"}],
+      spawnPoints:[{x:-760,y:-170},{x:790,y:340},{x:-380,y:880}]
+    },
+    glassfen: {
+      hub:{x:-120,y:80,radius:224,name:"Drowned Causeway"},
+      palette:{floor:"#15363a",wall:"#06191e",edge:"#4c9a91",glow:"#76f0dc",accent:"#b0fff0"},
+      routes:{west:[[-430,30],[-760,-170]],south:[[-60,430],[350,780]]},
+      chambers:[
+        {x:-690,y:-500,radius:184,name:"Mirror Pool",anchor:{x:-360,y:-180},kind:"pool"},
+        {x:480,y:-330,radius:158,name:"Glass Reed Maze",anchor:{x:80,y:-120},kind:"shard"},
+        {x:670,y:360,radius:190,name:"Venom Grotto",anchor:{x:320,y:180},kind:"ore"}
+      ],
+      obstacles:[{x:-330,y:420,radius:72,kind:"mire-rock"},{x:320,y:-620,radius:58,kind:"glass-spire"},{x:700,y:-40,radius:62,kind:"mire-rock"}],
+      spawnPoints:[{x:620,y:-500},{x:-830,y:300},{x:720,y:610}]
+    },
+    ironhollow: {
+      hub:{x:90,y:70,radius:236,name:"Anvil Chamber"},
+      palette:{floor:"#382a22",wall:"#17100d",edge:"#a16f4b",glow:"#ffc07a",accent:"#f0c28e"},
+      routes:{north:[[250,-360],[-120,-760]],east:[[440,160],[790,-120]]},
+      chambers:[
+        {x:-520,y:-360,radius:180,name:"Old Smeltery",anchor:{x:-190,y:-120},kind:"ore"},
+        {x:620,y:-500,radius:166,name:"Shaft of Bells",anchor:{x:250,y:-180},kind:"relic"},
+        {x:-470,y:560,radius:198,name:"Chitin Foundry",anchor:{x:-130,y:300},kind:"shard"}
+      ],
+      obstacles:[{x:400,y:400,radius:78,kind:"slag-pillar"},{x:-350,y:80,radius:64,kind:"slag-pillar"},{x:150,y:-620,radius:54,kind:"ore-spire"}],
+      spawnPoints:[{x:-760,y:-180},{x:760,y:320},{x:440,y:-760}]
+    },
+    palegrave: {
+      hub:{x:0,y:0,radius:248,name:"Pale Reliquary"},
+      palette:{floor:"#2b2940",wall:"#100f1d",edge:"#8d83bd",glow:"#d4c8ff",accent:"#eee7ff"},
+      routes:{north:[[-220,-390],[180,-760]],west:[[-430,-130],[-800,190]]},
+      chambers:[
+        {x:520,y:-430,radius:184,name:"Bone Orchard",anchor:{x:210,y:-180},kind:"relic"},
+        {x:-540,y:-520,radius:166,name:"Silent Ossuary",anchor:{x:-220,y:-180},kind:"shard"},
+        {x:560,y:470,radius:205,name:"Cathedral Nest",anchor:{x:230,y:200},kind:"pool"}
+      ],
+      obstacles:[{x:360,y:170,radius:70,kind:"fossil-spire"},{x:-360,y:280,radius:58,kind:"bone-pillar"},{x:60,y:-620,radius:62,kind:"fossil-spire"}],
+      spawnPoints:[{x:720,y:-600},{x:-780,y:360},{x:700,y:650}]
+    }
+  }[zone.id];
+  if(frontier){
+    const localHub={x:frontier.hub.x*scale,y:frontier.hub.y*scale,radius:frontier.hub.radius*detailScale,name:frontier.hub.name};
+    chambers.splice(0,chambers.length,localHub);
+    const frontierPaths=[];
+    for(const [index,exit] of (zone.exits||[]).entries()){
+      const [dx,dy]=SIDE[exit.side]||[1,0],bends=frontier.routes[exit.side]||[];
+      const points=[localHub,...bends.map(([x,y])=>({x:x*scale,y:y*scale})),{x:dx*halfExtent*.90,y:dy*halfExtent*.90}];
+      frontierPaths.push({id:zone.id+":gate:"+exit.side,points,width:(250+(index%2)*34)*detailScale,gate:exit.side});
+    }
+    for(const [index,ch] of frontier.chambers.entries()){
+      const chamber={x:ch.x*scale,y:ch.y*scale,radius:ch.radius*detailScale,name:ch.name};
+      chambers.push(chamber);
+      const anchor={x:ch.anchor.x*scale,y:ch.anchor.y*scale};
+      frontierPaths.push({id:zone.id+":chamber:"+index,points:[anchor,{x:(anchor.x+chamber.x)*.52,y:(anchor.y+chamber.y)*.52},chamber],width:(164+(index%2)*20)*detailScale,branch:true});
+      resources.push({id:zone.id+":landmark:"+index,x:chamber.x+18*scale,y:chamber.y-14*scale,radius:24*detailScale,kind:ch.kind,poi:true});
+    }
+    resources.push({id:zone.id+":heart-cache",x:localHub.x+48*scale,y:localHub.y+62*scale,radius:24*detailScale,kind:"relic",poi:true});
+    const obstacles=(frontier.obstacles||[]).map(o=>Object.freeze({x:o.x*scale,y:o.y*scale,radius:o.radius*scale,kind:o.kind}));
+    const spawnPoints=(frontier.spawnPoints||[]).map(p=>Object.freeze({x:p.x*scale,y:p.y*scale}));
+    const spawns=Object.freeze(Object.fromEntries(["scarab","mantis","roach","spider"].map((id,index)=>[id,spawnPoints[index]||Object.freeze({x:(index-1)*260*scale,y:360*scale})])));
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub:localHub,paths:Object.freeze(frontierPaths.map(Object.freeze)),chambers:Object.freeze(chambers.map(Object.freeze)),resources:Object.freeze(resources.map(Object.freeze)),palette:Object.freeze(frontier.palette),obstacles:Object.freeze(obstacles),spawnPoints:Object.freeze(spawnPoints),spawns});
+  }
+
   for (const [index, exit] of (zone.exits || []).entries()) {
     const [dx,dy] = SIDE[exit.side] || [1,0];
     const end = {x:dx*halfExtent*.90, y:dy*halfExtent*.90};

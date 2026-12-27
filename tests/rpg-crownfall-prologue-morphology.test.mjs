@@ -9,11 +9,16 @@ test("Crownfall opens with a safe courtyard and an articulated protected centipe
   assert.match(html,/aide\.rpgRole="quartermaster-aide"/);
   assert.match(html,/aide\.rpgProtected=true/);
   assert.match(html,/SPEAK TO THE AIDE/);
+  assert.match(html,/campaignVersion:2/);
+  assert.match(html,/No enemies can attack during this briefing/);
   assert.match(html,/rpgTutorialAideSpoken/);
 });
 
 test("Grasshopper vanguard is delayed until the combat lesson, then evacuation is required",()=>{
-  assert.match(html,/if\(rpgTutorialStep===8\)rpgTutorialSpawnEnemy\(\)/);
+  assert.match(html,/if\(rpgTutorialStep===4\)rpgTutorialSpawnEnemy\(\)/);
+  assert.match(html,/rpgTutorialStartCombat/);
+  assert.match(html,/rpgTutorialEnemy\.rpgDormant=true/);
+  assert.match(html,/rpgTutorialStep<4\)return false/);
   assert.match(html,/Escape through the breach/);
   assert.match(html,/p\.y-ARENA\.cy>900/);
   assert.match(html,/rpgTutorialEnemy\?\.dead/);

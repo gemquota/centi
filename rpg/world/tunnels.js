@@ -53,7 +53,7 @@ function buildMap(zone, halfExtent) {
       resources.push({id:"crownfall:cache:"+i,x:chamber.x+22*scale,y:chamber.y-18*scale,radius:22*detailScale,kind:["relic","ore","fruit"][i],poi:true});
     }
     resources.push({id:"crownfall:refuge-cache",x:180*scale,y:210*scale,radius:24*detailScale,kind:"relic",poi:true});
-    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette),landmarks:buildLandmarks(zone.id,scale),defensiveRings:Object.freeze([{radius:innerWallRadius,width:54*scale,kind:"inner",gates:["south"]}]),obstacles:Object.freeze([{x:-650*scale,y:390*scale,radius:72*scale,kind:"rubble"},{x:640*scale,y:-260*scale,radius:68*scale,kind:"rubble"}])});
+    return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette),landmarks:buildLandmarks(zone.id,scale),defensiveRings:Object.freeze([{radius:innerWallRadius,width:54*scale,kind:"inner",gates:["south"]}]),obstacles:Object.freeze([{x:-650*scale,y:390*scale,radius:72*scale,kind:"rubble"},{x:640*scale,y:-260*scale,radius:68*scale,kind:"rubble"},{x:-310*scale,y:-560*scale,radius:54*scale,kind:"broken-column"},{x:350*scale,y:720*scale,radius:62*scale,kind:"fallen-statue"}])});
   }
   if(zone.id==="palaceward"){
     // A bespoke district map, not a procedural spoke pattern: two broken
@@ -88,7 +88,9 @@ function buildMap(zone, halfExtent) {
       {x:-outerRadius+120*scale,y:360*scale,radius:72*scale,kind:"barricade"},
       {x:outerRadius-120*scale,y:-350*scale,radius:64*scale,kind:"barricade"},
       {x:-330*scale,y:outerRadius-110*scale,radius:48*scale,kind:"rubble"},
-      {x:380*scale,y:-outerRadius+120*scale,radius:52*scale,kind:"rubble"}
+      {x:380*scale,y:-outerRadius+120*scale,radius:52*scale,kind:"rubble"},
+      {x:-ring*.48,y:ring*.55,radius:46*scale,kind:"broken-column"},
+      {x:ring*.48,y:-ring*.55,radius:50*scale,kind:"fallen-statue"}
     ];
     const spawns=Object.freeze({
       scarab:Object.freeze({x:650*scale,y:-430*scale}),
@@ -111,7 +113,7 @@ function buildMap(zone, halfExtent) {
         {x:-530,y:650,radius:192,name:"Refuge Burrow",anchor:{x:-120,y:380},kind:"relic"},
         {x:590,y:610,radius:174,name:"Spore Reservoir",anchor:{x:180,y:460},kind:"pool"}
       ],
-      obstacles:[{x:310,y:330,radius:66,kind:"root-knuckle"},{x:-310,y:260,radius:54,kind:"fallen-root"},{x:360,y:-520,radius:48,kind:"fungal-spire"}],
+      obstacles:[{x:310,y:330,radius:66,kind:"root-knuckle"},{x:-310,y:260,radius:54,kind:"fallen-root"},{x:360,y:-520,radius:48,kind:"fungal-spire"},{x:-850,y:120,radius:58,kind:"root-boulder"},{x:820,y:-80,radius:52,kind:"root-knuckle"}],
       spawnPoints:[{x:-760,y:-170},{x:790,y:340},{x:-380,y:880}]
     },
     glassfen: {
@@ -123,7 +125,7 @@ function buildMap(zone, halfExtent) {
         {x:480,y:-330,radius:158,name:"Glass Reed Maze",anchor:{x:80,y:-120},kind:"shard"},
         {x:670,y:360,radius:190,name:"Venom Grotto",anchor:{x:320,y:180},kind:"ore"}
       ],
-      obstacles:[{x:-330,y:420,radius:72,kind:"mire-rock"},{x:320,y:-620,radius:58,kind:"glass-spire"},{x:700,y:-40,radius:62,kind:"mire-rock"}],
+      obstacles:[{x:-330,y:420,radius:72,kind:"mire-rock"},{x:320,y:-620,radius:58,kind:"glass-spire"},{x:700,y:-40,radius:62,kind:"mire-rock"},{x:-820,y:120,radius:54,kind:"sunken-pillar"},{x:160,y:760,radius:48,kind:"glass-spire"}],
       spawnPoints:[{x:620,y:-500},{x:-830,y:300},{x:720,y:610}]
     },
     ironhollow: {
@@ -135,7 +137,7 @@ function buildMap(zone, halfExtent) {
         {x:620,y:-500,radius:166,name:"Shaft of Bells",anchor:{x:250,y:-180},kind:"relic"},
         {x:-470,y:560,radius:198,name:"Chitin Foundry",anchor:{x:-130,y:300},kind:"shard"}
       ],
-      obstacles:[{x:400,y:400,radius:78,kind:"slag-pillar"},{x:-350,y:80,radius:64,kind:"slag-pillar"},{x:150,y:-620,radius:54,kind:"ore-spire"}],
+      obstacles:[{x:400,y:400,radius:78,kind:"slag-pillar"},{x:-350,y:80,radius:64,kind:"slag-pillar"},{x:150,y:-620,radius:54,kind:"ore-spire"},{x:-820,y:240,radius:62,kind:"slag-pillar"},{x:760,y:-500,radius:58,kind:"ore-spire"}],
       spawnPoints:[{x:-760,y:-180},{x:760,y:320},{x:440,y:-760}]
     },
     palegrave: {
@@ -147,7 +149,7 @@ function buildMap(zone, halfExtent) {
         {x:-540,y:-520,radius:166,name:"Silent Ossuary",anchor:{x:-220,y:-180},kind:"shard"},
         {x:560,y:470,radius:205,name:"Cathedral Nest",anchor:{x:230,y:200},kind:"pool"}
       ],
-      obstacles:[{x:360,y:170,radius:70,kind:"fossil-spire"},{x:-360,y:280,radius:58,kind:"bone-pillar"},{x:60,y:-620,radius:62,kind:"fossil-spire"}],
+      obstacles:[{x:360,y:170,radius:70,kind:"fossil-spire"},{x:-360,y:280,radius:58,kind:"bone-pillar"},{x:60,y:-620,radius:62,kind:"fossil-spire"},{x:-820,y:-120,radius:58,kind:"bone-pillar"},{x:760,y:620,radius:66,kind:"fossil-spire"}],
       spawnPoints:[{x:720,y:-600},{x:-780,y:360},{x:700,y:650}]
     }
   }[zone.id];
@@ -305,6 +307,14 @@ export function drawRpgTunnelMap(ctx,zone,halfExtent,bounds,collected=[]) {
     ctx.globalAlpha=.96;ctx.fillStyle=obstacle.kind==="fallen-tower"?"#51483e":"#65584a";ctx.strokeStyle="#b09a7a";ctx.lineWidth=7;
     ctx.beginPath();ctx.moveTo(-obstacle.radius*.9,-obstacle.radius*.55);ctx.lineTo(-obstacle.radius*.35,-obstacle.radius);ctx.lineTo(obstacle.radius*.82,-obstacle.radius*.62);ctx.lineTo(obstacle.radius,obstacle.radius*.38);ctx.lineTo(obstacle.radius*.18,obstacle.radius*.9);ctx.lineTo(-obstacle.radius,obstacle.radius*.48);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.strokeStyle="rgba(24,22,20,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-obstacle.radius*.35,-obstacle.radius*.5);ctx.lineTo(obstacle.radius*.3,obstacle.radius*.48);ctx.stroke();ctx.restore();
+  }
+  for(const landmark of map.landmarks||[]){
+    if(landmark.x<bounds.minX-100||landmark.x>bounds.maxX+100||landmark.y<bounds.minY-100||landmark.y>bounds.maxY+100)continue;
+    ctx.save();ctx.translate(landmark.x,landmark.y);ctx.globalAlpha=.88;
+    ctx.fillStyle=p.glow;ctx.strokeStyle=p.accent;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(0,0,18*(landmark.size||1),0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=p.wall;ctx.font="bold 17px ui-monospace,monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("✦",0,1);
+    ctx.restore();
   }
   for(const chamber of map.chambers){
     ctx.globalAlpha=.9;ctx.fillStyle=p.floor;ctx.strokeStyle=p.edge;ctx.lineWidth=12;

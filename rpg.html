@@ -1770,6 +1770,8 @@
 #rpg-settings .view-toggle{flex:1;justify-content:center}
 #rpg-settings .view-toggle button{flex:1;min-height:30px}
 #rpg-settings{width:min(360px,calc(100vw - 20px));max-height:82dvh}
+#rpg-camera-debug{display:none;position:fixed;z-index:220;left:10px;bottom:10px;max-width:min(360px,calc(100vw - 20px));padding:8px 10px;border:1px solid #56d7b5;border-radius:8px;background:rgba(3,12,17,.92);color:#dffff5;font:10px/1.45 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none}
+#rpg-camera-debug.visible{display:block}
 #rpg-settings .setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #203947;font:12px system-ui}
 #rpg-settings input{accent-color:#38f2c7;width:19px;height:19px}
 #rpg-settings .setting-note{font:10px/1.45 system-ui;color:#91aab6;margin:8px 0 0}
@@ -1788,12 +1790,14 @@
   <label class="setting-row" for="setting-joystick"><span>Movement joystick</span><input id="setting-joystick" type="checkbox" checked></label>
   <label class="setting-row" for="setting-combat"><span>Combat controls</span><input id="setting-combat" type="checkbox" checked></label>
   <label class="setting-row" for="setting-control-hints"><span>Control hints</span><input id="setting-control-hints" type="checkbox" checked></label>
+  <label class="setting-row" for="setting-camera-debug"><span>Camera diagnostics</span><input id="setting-camera-debug" type="checkbox"></label>
   <p class="setting-note">Hide touch controls when using tap-to-walk or an external controller. Keyboard controls remain available.</p>
   <h3 class="settings-subhead">ARENA &amp; SIMULATION</h3>
 </section>
 
 <div id="rpg-hud" aria-live="polite"><div class="rpg-head"><span>🦂 CENTI: WILDS</span><span id="rpg-level">LVL 1</span></div><div class="rpg-zone" id="rpg-zone-name">THE ROOTWILD · SAFE FRONTIER</div><div class="rpg-xp"><i id="rpg-xp-fill"></i></div><div class="rpg-meta"><span id="rpg-xp-label">0 / 100 XP</span><span id="rpg-points">0 talent points</span></div><div class="rpg-actions"><button id="rpg-world-btn">WORLD MAP</button><button id="rpg-skills-btn">SKILLS</button><button id="rpg-char-btn">EVOLUTION</button></div></div>
 <div class="rpg-toast" id="rpg-toast"></div>
+<div id="rpg-camera-debug" aria-live="off">CAMERA FOLLOW · waiting for 3D renderer</div>
 <div id="rpg-tutorial"><div class="eyebrow" id="rpg-tutorial-step">FIELD GUIDE · 01 / 05</div><h3 id="rpg-tutorial-title">Wake beneath the roots</h3><p id="rpg-tutorial-copy">Move through the tunnel.</p><div class="row"><button id="rpg-tutorial-next" disabled>Continue</button><button class="skip" id="rpg-tutorial-skip">Skip guide</button></div></div>
 <div class="rpg-panel" id="rpg-world-panel"><button class="rpg-close" data-rpg-close>✕</button><h2>World map</h2><p>The realm graph is built from the same gate registry used by travel. The regional chart below shows the actual tunnels, chambers, obstacles, caches and live positions.</p><div style="width:100%;border:1px solid rgba(190,160,112,.35);border-radius:14px;background:#111714;overflow:hidden"><canvas id="rpg-world-overview" width="900" height="640" style="display:block;width:100%;height:auto"></canvas></div><div style="width:100%;max-height:44vh;overflow:hidden;border:1px solid rgba(190,160,112,.35);border-radius:14px;background:#111714;margin-top:10px"><canvas id="rpg-zone-map" width="900" height="900" style="display:block;width:100%;height:auto;max-height:44vh;object-fit:contain"></canvas></div><div id="rpg-map-caption" class="eyebrow" style="margin:8px 0 14px">CURRENT REGION</div><div class="rpg-grid" id="rpg-zone-list"></div></div>
 <div class="rpg-panel" id="rpg-skills-panel"><button class="rpg-close" data-rpg-close>✕</button><h2>Combat disciplines</h2><p>Spend talent points to evolve the combat body. Nodes are persistent and their effects apply to the existing fighting engine.</p><div class="rpg-grid" id="rpg-talent-list"></div></div>
@@ -10422,7 +10426,23 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
         threeControls.target.copy(_camTarget3D);
         threeCamera.position.add(_camDelta3D);
         threeControls.update();
+
+        // OrbitControls can apply a queued pan from an earlier gesture after the
+        // target was assigned. Re-anchor once more after its update so the player
+        // remains the actual tracking target, not merely the requested target.
+        _camDelta3D.subVectors(_camTarget3D, threeControls.target);
+        threeCamera.position.add(_camDelta3D);
+        threeControls.target.copy(_camTarget3D);
+        threeCamera.lookAt(_camTarget3D);
       }
+    }
+
+    const debugPanel = document.getElementById("rpg-camera-debug");
+    if (debugPanel?.classList.contains("visible")) {
+      const playerState = player ? `player#${player.id} x=${player.x.toFixed(1)} y=${player.y.toFixed(1)} z=${player.z.toFixed(1)}` : "PLAYER NOT FOUND";
+      const targetState = `target x=${threeControls.target.x.toFixed(1)} y=${threeControls.target.y.toFixed(1)} z=${threeControls.target.z.toFixed(1)}`;
+      const cameraState = `camera x=${threeCamera.position.x.toFixed(1)} y=${threeCamera.position.y.toFixed(1)} z=${threeCamera.position.z.toFixed(1)}`;
+      debugPanel.textContent = `3D CAMERA FOLLOW\n${playerState}\n${targetState}\n${cameraState}\nview=${CONFIG.viewMode} · initialized=${threeCamInitialized}`;
     }
 
     if (screenShakeMagnitude > 0.2) {
@@ -10448,6 +10468,9 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
   const joystickToggle = document.getElementById("setting-joystick");
   const combatToggle = document.getElementById("setting-combat");
   const hintsToggle = document.getElementById("setting-control-hints");
+  const cameraDebugToggle = document.getElementById("setting-camera-debug");
+  const cameraDebugPanel = document.getElementById("rpg-camera-debug");
+  cameraDebugToggle?.addEventListener("change", () => cameraDebugPanel?.classList.toggle("visible", !!cameraDebugToggle.checked));
   const settingsJoystickZone = document.getElementById("touch-joystick-zone");
   const actionPad = document.getElementById("action-pad");
   const joystickHint = document.querySelector(".joystick-hint");

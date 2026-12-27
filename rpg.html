@@ -9275,8 +9275,9 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     threeScene.add(hemiLight);
 
     threeControls = new OrbitControls(threeCamera, threeRenderer.domElement);
-    threeControls.enableDamping = true;
-    threeControls.dampingFactor = 0.08;
+    // Deterministic follow is updated every render frame; damping here causes
+    // OrbitControls to carry stale pan deltas and makes the camera lag the player.
+    threeControls.enableDamping = false;
     threeControls.enableZoom = true;
     threeControls.zoomSpeed = 1.35;
     threeControls.rotateSpeed = 0.85;
@@ -10394,7 +10395,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
   }
 
   function render3D() {
-    if (!threeSceneReady) return;
+    if (!threeSceneReady || !threeCamera || !threeControls || !threeRenderer) return;
 
     sync3DEntities();
 
@@ -10412,9 +10413,13 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       if (!threeCamInitialized) {
         resetThreeCamera(player);
       } else {
-        _prevCamTarget3D.copy(threeControls.target);
-        threeControls.target.lerp(_camTarget3D, 0.22);
-        _camDelta3D.subVectors(threeControls.target, _prevCamTarget3D);
+        // Hard-lock the orbit target to the player's current world position.
+        // Damped target interpolation can visibly lag behind fast mobile movement,
+        // and OrbitControls damping can retain stale pan deltas between frames.
+        // Move camera and target by the exact same world-space delta so orbit angle
+        // and zoom are preserved while the player remains the tracking anchor.
+        _camDelta3D.subVectors(_camTarget3D, threeControls.target);
+        threeControls.target.copy(_camTarget3D);
         threeCamera.position.add(_camDelta3D);
         threeControls.update();
       }

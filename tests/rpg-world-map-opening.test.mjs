@@ -39,3 +39,17 @@ test("the Crownfall opening is safe until the combat lesson and the tutorial is 
   assert.match(html,/\/ 06/);
   assert.match(html,/settingsPanel\.appendChild\(arenaMenu\)/);
 });
+
+test("3D camera hard-locks its target to the live player position every render frame",async()=>{
+  const {readFileSync}=await import("node:fs");
+  const html=readFileSync(new URL("../rpg.html",import.meta.url),"utf8");
+  const start=html.indexOf("function render3D()");
+  const end=html.indexOf("// Settings own the visibility",start);
+  assert.ok(start>=0&&end>start,"render3D camera update must exist");
+  const render=html.slice(start,end);
+  assert.match(render,/centipedes\.find\(c => c\.isPlayer && !c\.dead\)/);
+  assert.match(render,/_camDelta3D\.subVectors\(_camTarget3D, threeControls\.target\)/);
+  assert.match(render,/threeControls\.target\.copy\(_camTarget3D\)/);
+  assert.match(render,/threeCamera\.position\.add\(_camDelta3D\)/);
+  assert.match(html,/threeControls\.enableDamping = false/);
+});

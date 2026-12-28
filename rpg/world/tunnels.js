@@ -19,6 +19,61 @@ function buildLandmarks(zoneId, scale) {
 }
 
 
+
+/**
+ * Pass 1: each region gains a second ring of named territory.
+ * Coordinates are authored in the shared 1400-unit design space and scaled
+ * with the region, so phone and desktop layouts preserve the same proportions.
+ */
+const EXPANSION_WINGS = Object.freeze({
+  crownfall:[
+    ["West Curtain Walk",-880,-430,168,-520,-110],["Royal Kitchens",-760,430,176,-390,560],
+    ["East Scriptorium",850,-360,162,520,115],["Broken Menagerie",900,500,190,520,115],
+    ["Lower Breachworks",80,1080,180,42,850],["Banner Cloister",-1030,120,150,-520,-110]
+  ],
+  palaceward:[
+    ["Northwest Rampart", -900,-900,168,-550,-560],["East Bastion",980,-170,190,900,0],
+    ["South Parade Ground",100,1010,205,0,900],["West Gatehouse",-1010,160,188,-900,0],
+    ["Lower Cistern Vault",820,820,180,650,650],["Aviary Underworks",-760,-760,160,-550,-560]
+  ],
+  rootwild:[
+    ["Crownroot Canopy",-980,-720,188,-560,-330],["The Sapfall Steps",980,-640,176,610,-330],
+    ["Murmurroot Galleries",-990,520,190,-530,650],["The Lantern Fungus Fields",980,780,202,590,610],
+    ["Buried Seed Vault",-120,1080,170,-530,650],["The Rootbound Crossing",120,-1060,176,0,-650]
+  ],
+  glassfen:[
+    ["The Silt Cathedral",-1080,-760,192,-690,-500],["Prism Shoals",1020,-650,182,480,-330],
+    ["Drowned Bell Court",1080,570,196,670,360],["The Reed Labyrinth",-980,760,190,-400,550],
+    ["Undertow Grotto",80,1080,178,-60,430],["The Sunken Observatory",-180,-1080,176,-120,80]
+  ],
+  ironhollow:[
+    ["The Cinder Galleries",-980,-760,190,-520,-360],["Foundry Exchange",1040,-760,188,620,-500],
+    ["The Chainworks",1040,520,190,620,-500],["Basalt Reservoir",-980,780,206,-470,560],
+    ["Deep Ore Chapel",100,1080,184,-470,560],["The Furnace Crown",-120,-1080,178,90,70]
+  ],
+  palegrave:[
+    ["The Ribcage Nave",980,-900,196,520,-430],["Silent Processional",-1020,-940,188,-540,-520],
+    ["The Reliquary Steps",1020,900,208,560,470],["The Pale Nursery",-1020,760,196,560,470],
+    ["Lower Ossuary",0,1100,184,560,470],["The Choir of Bones",0,-1120,190,-540,-520]
+  ]
+});
+
+function expandMapPassOne(zone, base) {
+  const wings=EXPANSION_WINGS[zone.id]||[];
+  if(!wings.length)return base;
+  const scale=base.scale,detailScale=Math.min(1.25,scale);
+  const chambers=[...base.chambers],paths=[...base.paths],resources=[...base.resources];
+  for(const [i,[name,x,y,radius,fromX,fromY]] of wings.entries()){
+    const chamber={x:x*scale,y:y*scale,radius:radius*detailScale,name};
+    const from={x:fromX*scale,y:fromY*scale};
+    const bend={x:(from.x+chamber.x)*.48+(i%2?90:-90)*scale,y:(from.y+chamber.y)*.48+(i%2?-70:70)*scale};
+    chambers.push(Object.freeze(chamber));
+    paths.push(Object.freeze({id:zone.id+":expansion-wing:"+i,points:Object.freeze([Object.freeze(from),Object.freeze(bend),Object.freeze({x:chamber.x,y:chamber.y})]),width:(174+(i%3)*18)*detailScale,branch:true,expansionPass:1}));
+    resources.push(Object.freeze({id:zone.id+":wing-cache:"+i,x:chamber.x+(i%2?28:-28)*scale,y:chamber.y-24*scale,radius:24*detailScale,kind:["relic","ore","fruit","shard","pool","root"][i%6],poi:true}));
+  }
+  return Object.freeze({...base,chambers:Object.freeze(chambers),paths:Object.freeze(paths),resources:Object.freeze(resources),expansionPass:1,expansionWings:wings.length});
+}
+
 function buildMap(zone, halfExtent) {
   const scale = halfExtent / 1400;
   const detailScale = Math.min(1.25, scale);
@@ -202,7 +257,7 @@ function buildMap(zone, halfExtent) {
 
 export function getRpgTunnelMap(zone, halfExtent=1400) {
   const key=zone.id+":"+halfExtent;
-  if(!MAPS.has(key)) MAPS.set(key,buildMap(zone,halfExtent));
+  if(!MAPS.has(key)) MAPS.set(key,expandMapPassOne(zone,buildMap(zone,halfExtent)));
   return MAPS.get(key);
 }
 

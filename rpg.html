@@ -8719,7 +8719,9 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       const sx = seg.x;
       const sy = seg.y + elevY;
       if(c.rpgMorphology && i % c.rpgMorphology.legStride !== 0) continue;
-      const legSpan = seg.r * (c.rpgMorphology?.legSpan || 2.2) * (c.rpgAnatomy && i>=c.segments.length-4 ? (c.rpgAnatomy.legs.hindScale||1) : 1);
+      const legStyle=c.rpgMorphology?.legStyle||"centipede";
+      const rearLeg=i/Math.max(1,c.segments.length-1)>.68;
+      const legSpan=seg.r*(c.rpgMorphology?.legSpan||2.2)*(legStyle==="saltatorial"&&rearLeg?1.9:legStyle==="fossorial"?.78:legStyle==="arachnid"?1.22:legStyle==="cursorial"?1.12:1)*(c.rpgAnatomy&&i>=c.segments.length-4?(c.rpgAnatomy.legs.hindScale||1):1);
       const legSwing = Math.sin(seg.legPhase) * (seg.r * 0.7);
 
       const nx = -Math.sin(seg.angle);
@@ -8732,13 +8734,13 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       ctx.lineWidth = Math.max(1, seg.r * 0.22);
       ctx.lineCap = "round";
 
-      const jointCount=c.rpgAnatomy?.legs?.joints||2;
+      const jointCount=c.rpgAnatomy?.legs?.joints||c.rpgMorphology?.legJointCount||2;
       for(const side of [-1,1]){
         ctx.beginPath();ctx.moveTo(sx,sy);let px=sx,py=sy;
         for(let joint=0;joint<jointCount;joint++){
-          const bend=(joint===0?.42:joint%2?-.34:.22)*side;
+          const bend=(legStyle==="arachnid"?(joint%2?-.62:.48):legStyle==="saltatorial"?(joint===0?.72:-.48):legStyle==="fossorial"?(joint===0?.18:-.12):(joint===0?.42:joint%2?-.34:.22))*side;
           const angle=seg.angle+side*(Math.PI/2+bend);
-          const stride=legSpan/jointCount*(joint===0?1.2:1);
+          const stride=legSpan/jointCount*(legStyle==="arachnid"?1.16:joint===0?1.2:1);
           px+=Math.cos(angle)*stride+tx*legSwing*(joint+1)/jointCount;
           py+=Math.sin(angle)*stride+ty*legSwing*(joint+1)/jointCount;
           ctx.lineTo(px,py);
@@ -8760,7 +8762,11 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
       ctx.save();
       ctx.beginPath();
-      ctx.arc(drawX, drawY, drawR, 0, Math.PI * 2);
+      const bodyProfile=c.rpgMorphology?.bodyProfile;
+      const bodyT=i/Math.max(1,c.segments.length-1);
+      const profileIndex=Math.round(bodyT*((bodyProfile?.profile?.length||1)-1));
+      const profileWidth=bodyProfile?.profile?.[profileIndex]||1;
+      ctx.ellipse(drawX,drawY,drawR*(bodyProfile?.length||1)*profileWidth,drawR*(bodyProfile?.height||1)*profileWidth,seg.angle||0,0,Math.PI*2);
 
       let lightness = 42;
       if (c.traits.carnivory >= 0.7) lightness += 8;
@@ -8824,47 +8830,57 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       ctx.restore();
     }
 
-    // Species silhouettes sit on the shared articulated solver, not on a fake
-    // centipede skin. Compact insect bodies, elytra, raptorial arms and spider abdomen.
+    // Species silhouettes: body architecture, sensory layout and terminal anatomy.
     if(c.rpgMorphology){
-      const form=c.rpgMorphology.headForm,accent=`hsl(${c.traits.hue},58%,72%)`;
+      const form=c.rpgMorphology.headForm,accent="hsl("+c.traits.hue+",58%,72%)";
       if(form==="scarab"||form==="roach"){
         const thorax=c.segments[Math.min(c.segments.length-1,1)],abdomen=c.segments[Math.min(c.segments.length-1,Math.floor(c.segments.length*.58))];
         if(abdomen){
           ctx.save();ctx.translate(abdomen.x,abdomen.y);ctx.rotate(abdomen.angle);
-          ctx.fillStyle=form==="scarab"?"rgba(16,70,82,.94)":"rgba(77,51,30,.88)";ctx.strokeStyle=accent;ctx.lineWidth=2.5;
-          ctx.beginPath();ctx.ellipse(-abdomen.r*.12,0,abdomen.r*2.45,abdomen.r*1.55,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-          ctx.beginPath();ctx.moveTo(-abdomen.r*1.9,0);ctx.lineTo(abdomen.r*2.05,0);ctx.stroke();
-          if(form==="scarab"){ctx.beginPath();ctx.ellipse(0,0,abdomen.r*1.72,abdomen.r*1.08,0,Math.PI,Math.PI*2);ctx.stroke();}
+          ctx.fillStyle=form==="scarab"?"rgba(16,70,82,.96)":"rgba(77,51,30,.9)";ctx.strokeStyle=accent;ctx.lineWidth=2.5;
+          ctx.beginPath();ctx.ellipse(-abdomen.r*.12,0,abdomen.r*(form==="scarab"?2.55:2.35),abdomen.r*(form==="scarab"?1.72:.98),0,0,Math.PI*2);ctx.fill();ctx.stroke();
+          if(form==="scarab"){
+            ctx.strokeStyle="#9bd3d2";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-abdomen.r*2.1,0);ctx.lineTo(abdomen.r*2.1,0);ctx.stroke();
+            ctx.beginPath();ctx.ellipse(0,0,abdomen.r*1.75,abdomen.r*1.35,0,Math.PI,Math.PI*2);ctx.stroke();
+          }else{
+            for(let plate=1;plate<=3;plate++){ctx.strokeStyle="rgba(220,175,128,.48)";ctx.beginPath();ctx.moveTo(-abdomen.r*1.7+plate*abdomen.r*.8,-abdomen.r*.72);ctx.lineTo(-abdomen.r*1.7+plate*abdomen.r*.8,abdomen.r*.72);ctx.stroke();}
+          }
           ctx.restore();
         }
-        if(thorax){ctx.save();ctx.translate(thorax.x,thorax.y);ctx.rotate(thorax.angle);ctx.fillStyle=form==="scarab"?"#34717a":"#75543a";ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,thorax.r*1.45,thorax.r*1.1,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();}
+        if(thorax){ctx.save();ctx.translate(thorax.x,thorax.y);ctx.rotate(thorax.angle);ctx.fillStyle=form==="scarab"?"#34717a":"#75543a";ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,thorax.r*1.55,thorax.r*(form==="scarab"?1.28:.76),0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();}
+        if(form==="roach"){
+          const tail=c.segments[c.segments.length-1];if(tail){ctx.save();ctx.translate(tail.x,tail.y);ctx.rotate(tail.angle);ctx.strokeStyle="#c49a70";ctx.lineWidth=Math.max(2,tail.r*.16);for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(-tail.r,side*tail.r*.2);ctx.lineTo(-tail.r*2.15,side*tail.r*.72);ctx.stroke();}ctx.restore();}
+        }
       }
       if(form==="weaver"){
         const abdomen=c.segments[c.segments.length-1];
         if(abdomen){
           ctx.save();ctx.translate(abdomen.x,abdomen.y);ctx.rotate(abdomen.angle);
           ctx.fillStyle="#4d365e";ctx.strokeStyle="#d2a8f2";ctx.lineWidth=3;
-          ctx.beginPath();ctx.ellipse(-abdomen.r*.25,0,abdomen.r*2.35,abdomen.r*1.65,-.08,0,Math.PI*2);ctx.fill();ctx.stroke();
+          ctx.beginPath();ctx.ellipse(-abdomen.r*.25,0,abdomen.r*2.45,abdomen.r*1.82,-.08,0,Math.PI*2);ctx.fill();ctx.stroke();
           ctx.fillStyle="rgba(231,210,255,.65)";ctx.beginPath();ctx.ellipse(-abdomen.r*.5,-abdomen.r*.25,abdomen.r*.65,abdomen.r*.35,-.2,0,Math.PI*2);ctx.fill();
-          ctx.fillStyle="#e8d7ff";for(const side of [-1,1]){ctx.beginPath();ctx.arc(-abdomen.r*2.05,side*abdomen.r*.22,Math.max(2,abdomen.r*.12),0,Math.PI*2);ctx.fill();}
+          ctx.fillStyle="#e8d7ff";for(const side of [-1,1]){ctx.beginPath();ctx.arc(-abdomen.r*2.08,side*abdomen.r*.22,Math.max(2,abdomen.r*.12),0,Math.PI*2);ctx.fill();}
           ctx.restore();
         }
-        ctx.save();ctx.translate(c.x,c.y-headElev*.42);ctx.rotate(c.heading);ctx.fillStyle="#80619a";ctx.strokeStyle="#e2c7ff";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(c.headRadius*.25,0,c.headRadius*1.15,c.headRadius*.9,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+        ctx.save();ctx.translate(c.x,c.y-headElev*.42);ctx.rotate(c.heading);
+        ctx.fillStyle="#80619a";ctx.strokeStyle="#e2c7ff";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(c.headRadius*.25,0,c.headRadius*1.18,c.headRadius*.9,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.fillStyle="#eadcff";for(let row=0;row<2;row++)for(const side of [-1,1]){ctx.beginPath();ctx.arc(c.headRadius*(.35+row*.18),side*c.headRadius*(.42+row*.12),c.headRadius*.095,0,Math.PI*2);ctx.fill();}
+        ctx.strokeStyle="#d8b6f4";ctx.lineWidth=2.5;for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(c.headRadius*.75,side*c.headRadius*.28);ctx.lineTo(c.headRadius*1.28,side*c.headRadius*.72);ctx.stroke();}
+        ctx.restore();
       }
-      ctx.save();ctx.translate(c.x,c.y-headElev*.42);ctx.rotate(c.heading);
       if(form==="mantis"){
+        const thorax=c.segments[1];if(thorax){ctx.save();ctx.translate(thorax.x,thorax.y);ctx.rotate(thorax.angle);ctx.strokeStyle="#c2e69a";ctx.lineWidth=Math.max(3,thorax.r*.3);ctx.beginPath();ctx.moveTo(-thorax.r*1.5,0);ctx.lineTo(thorax.r*2.2,0);ctx.stroke();ctx.restore();}
+        ctx.save();ctx.translate(c.x,c.y-headElev*.42);ctx.rotate(c.heading);
         ctx.strokeStyle=accent;ctx.lineWidth=Math.max(4,c.headRadius*.25);ctx.lineCap="round";
         for(const side of [-1,1]){
           ctx.beginPath();ctx.moveTo(c.headRadius*.45,side*c.headRadius*.48);ctx.lineTo(c.headRadius*1.25,side*c.headRadius*1.5);ctx.lineTo(c.headRadius*2.0,side*c.headRadius*.58);ctx.stroke();
           ctx.lineWidth=Math.max(2,c.headRadius*.12);ctx.beginPath();ctx.moveTo(c.headRadius*1.68,side*c.headRadius*.75);ctx.lineTo(c.headRadius*2.05,side*c.headRadius*.48);ctx.stroke();
         }
-        ctx.fillStyle="#d7efaa";ctx.beginPath();ctx.ellipse(c.headRadius*.15,0,c.headRadius*.95,c.headRadius*.55,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#d7efaa";ctx.beginPath();ctx.moveTo(c.headRadius*.1,-c.headRadius*.62);ctx.lineTo(c.headRadius*1.1,0);ctx.lineTo(c.headRadius*.1,c.headRadius*.62);ctx.closePath();ctx.fill();ctx.restore();
       }
       if(form==="hopper"){
-        ctx.strokeStyle="#d6b34c";ctx.lineWidth=Math.max(3,c.headRadius*.2);ctx.beginPath();ctx.moveTo(-c.headRadius*.2,c.headRadius*.6);ctx.lineTo(-c.headRadius*1.2,c.headRadius*1.8);ctx.lineTo(-c.headRadius*2.1,c.headRadius*1.6);ctx.moveTo(-c.headRadius*.2,-c.headRadius*.6);ctx.lineTo(-c.headRadius*1.2,-c.headRadius*1.8);ctx.lineTo(-c.headRadius*2.1,-c.headRadius*1.6);ctx.stroke();
+        const rear=c.segments[c.segments.length-2]||c.segments[c.segments.length-1];if(rear){ctx.save();ctx.translate(rear.x,rear.y);ctx.rotate(rear.angle);ctx.strokeStyle="#d6b34c";ctx.lineWidth=Math.max(4,rear.r*.32);ctx.lineCap="round";for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(-rear.r*.2,side*rear.r*.6);ctx.lineTo(-rear.r*1.25,side*rear.r*1.9);ctx.lineTo(-rear.r*2.25,side*rear.r*1.7);ctx.stroke();}ctx.restore();}
       }
-      ctx.restore();
     }
 
     // 3. Head, Eyes, Articulated Mandibles & Multi-Phase Attack Choreography
@@ -9868,51 +9884,62 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     }
   }
 
-  function create3DLegRig(segR, side, legMat, clawMat) {
+  function create3DLegRig(segR, side, legMat, clawMat, morphology=null, segmentIndex=0, segmentCount=1) {
     const geos = ensure3DSharedGeos();
+    const form=morphology?.legStyle||"centipede";
+    const rear=segmentIndex/Math.max(1,segmentCount-1)>.68;
+    const hopperRear=form==="saltatorial"&&rear;
+    const spider=form==="arachnid";
+    const compact=form==="fossorial";
     const hip = new THREE.Group();
-    hip.position.set(0, -segR * 0.08, side * segR * 0.80);
-
-    // Upper chitin femur angling outward & slightly upward to the knee
+    hip.position.set(0, -segR * (form==="cursorial"?.02:.08), side * segR * (spider?1.02:.80));
     const femur = new THREE.Mesh(geos.femur, legMat);
-    femur.scale.set(segR, segR * 1.12, segR);
-    femur.rotation.x = side * 1.24;
+    femur.scale.set(segR*(hopperRear?1.9:compact?1.15:spider?.82:1),segR*(hopperRear?1.85:spider?1.35:1.12),segR*(hopperRear?1.25:1));
+    femur.rotation.x = side * (spider?1.02:compact?1.45:1.24);
     hip.add(femur);
-
-    // Articulated knee joint + lower tapered tibia/tarsal claw reaching the arena floor
     const knee = new THREE.Group();
-    knee.position.set(0, segR * 0.36, side * segR * 1.06);
-
+    knee.position.set(0, segR * (hopperRear?.62:spider?.18:.36), side * segR * (spider?1.72:compact?.9:1.06));
     const kneeCap = new THREE.Mesh(geos.knee, clawMat);
-    kneeCap.scale.setScalar(segR);
+    kneeCap.scale.setScalar(segR*(spider?.72:1));
     knee.add(kneeCap);
-
     const tibia = new THREE.Mesh(geos.tibia, clawMat);
-    tibia.scale.set(segR, segR * 1.08, segR);
-    tibia.rotation.x = -side * 0.42;
+    tibia.scale.set(segR*(spider?.78:1),segR*(hopperRear?1.8:spider?1.75:compact?.85:1.08),segR*(spider?.78:1));
+    tibia.rotation.x = -side * (spider?.68:hopperRear?.72:.42);
     knee.add(tibia);
-
     hip.add(knee);
     return { hip, knee };
   }
 
-  function create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat, withLegs=true) {
+  function create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat, withLegs=true, morphology=null, segmentIndex=0, segmentCount=1) {
     const geos = ensure3DSharedGeos();
+    const form=morphology?.headForm||"hopper",style=morphology?.legStyle||"centipede";
     const segGeo = new THREE.SphereGeometry(seg.r, 14, 10);
-    segGeo.scale(1.12, 0.72, 1.0);
+    const body=morphology?.bodyProfile;
+    const t=segmentIndex/Math.max(1,segmentCount-1);
+    const profile=body?.profile?.length?body.profile[Math.round(t*(body.profile.length-1))]:1;
+    const aspect=body?.length||1;
+    const height=body?.height||.72;
+    segGeo.scale(1.12*aspect*profile, height*profile*(form==="scarab"?1.15:1), style==="arachnid"?1.12:1.0);
     const segMesh = new THREE.Mesh(segGeo, chitinMat);
     segMesh.castShadow = true;
-
-    // Dorsal armored tergite plate crest
     const ridge = new THREE.Mesh(geos.ridge, ridgeMat);
-    ridge.scale.setScalar(seg.r);
-    ridge.position.set(0, seg.r * 0.56, 0);
+    ridge.scale.set(seg.r*profile,seg.r*(morphology?.shellStyle==="elytra"?.72:1),seg.r*profile);
+    ridge.position.set(0, seg.r * height * .56, 0);
     segMesh.add(ridge);
-
-    // Articulated left & right walking legs
+    if(morphology?.shellStyle==="elytra"&&Math.abs(t-.58)<.18){
+      const shellMat=new THREE.MeshStandardMaterial({color:0x1d6370,roughness:.38,metalness:.3});
+      const shell=new THREE.Mesh(new THREE.SphereGeometry(seg.r,12,8),shellMat);
+      shell.scale.set(2.75,.56,1.42);shell.position.set(-seg.r*.18,seg.r*.48,0);segMesh.add(shell);
+      const seam=new THREE.Mesh(new THREE.BoxGeometry(seg.r*4.8,seg.r*.035,seg.r*.045),ridgeMat);
+      seam.position.set(-seg.r*.18,seg.r*.8,0);segMesh.add(seam);
+    }else if(morphology?.shellStyle==="overlapping-tergites"){
+      const shellMat=new THREE.MeshStandardMaterial({color:0x765239,roughness:.62,metalness:.08});
+      const shell=new THREE.Mesh(new THREE.SphereGeometry(seg.r,10,7),shellMat);
+      shell.scale.set(1.32,.28,1.2);shell.position.y=seg.r*.48;segMesh.add(shell);
+    }
     if(withLegs){
-      const legL = create3DLegRig(seg.r, -1, legMat, clawMat);
-      const legR = create3DLegRig(seg.r, 1, legMat, clawMat);
+      const legL = create3DLegRig(seg.r, -1, legMat, clawMat, morphology, segmentIndex, segmentCount);
+      const legR = create3DLegRig(seg.r, 1, legMat, clawMat, morphology, segmentIndex, segmentCount);
       segMesh.add(legL.hip, legR.hip);
       segMesh.userData.legL = legL;
       segMesh.userData.legR = legR;
@@ -10215,13 +10242,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
     // Segment meshes with articulated 3D leg pairs
     for (let i = 0; i < c.segments.length; i++) {
-      const seg=c.segments[i],segMesh = create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat,!c.rpgMorphology||i%c.rpgMorphology.legStride===0);
-      if(c.rpgMorphology?.headForm==="scarab"||c.rpgMorphology?.headForm==="roach"){
-        const shellMat=new THREE.MeshStandardMaterial({color:c.rpgMorphology.headForm==="scarab"?0x1d6370:0x765239,roughness:.48,metalness:.24});
-        const shell=new THREE.Mesh(new THREE.SphereGeometry(seg.r,10,7),shellMat);
-        shell.scale.set(c.rpgMorphology.headForm==="scarab"?1.38:1.3,.32,c.rpgMorphology.headForm==="scarab"?1.45:1.22);
-        shell.position.y=seg.r*.48; shell.castShadow=true; segMesh.add(shell);
-      }
+      const seg=c.segments[i],segMesh = create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat,!c.rpgMorphology||i%c.rpgMorphology.legStride===0,c.rpgMorphology,i,c.segments.length);
       if(c.rpgMorphology?.headForm==="weaver"&&i===c.segments.length-1){
         const abdomenMat=new THREE.MeshStandardMaterial({color:0x503a63,roughness:.58});
         const abdomen=new THREE.Mesh(new THREE.SphereGeometry(seg.r,12,9),abdomenMat);
@@ -10379,7 +10400,11 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
         group.userData.chitinMat,
         group.userData.legMat,
         group.userData.clawMat,
-        group.userData.ridgeMat
+        group.userData.ridgeMat,
+        !c.rpgMorphology||segMeshes.length%c.rpgMorphology.legStride===0,
+        c.rpgMorphology,
+        segMeshes.length,
+        c.segments.length
       );
       group.add(segMesh);
       segMeshes.push(segMesh);

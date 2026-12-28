@@ -7918,29 +7918,17 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     const width = window.innerWidth;
     const height = window.innerHeight;
 
-    // Smooth 2D Chase Camera tracking player centipede across the 4x arena
-    const livingFighters = centipedes.filter(c => !c.dead);
-    const camFocus = livingFighters.find(c => c.isPlayer) || livingFighters[0];
+    // Hard-lock the 2D camera to the living player. No lag tail or enemy fallback.
+    const camFocus = centipedes.find(c => c.isPlayer && !c.dead);
     if (camFocus) {
-      // RPG camera stays player-centred; sorting every living enemy every frame was wasted work.
-      const nearestThreat = null;
-      const combatSpan = nearestThreat ? dist(camFocus.x, camFocus.y, nearestThreat.x, nearestThreat.y) : 0;
-      const focusX = nearestThreat ? (camFocus.x + nearestThreat.x) * 0.5 : camFocus.x;
-      const focusY = nearestThreat ? (camFocus.y + nearestThreat.y) * 0.5 : camFocus.y;
       const maxZoom = width < 700 ? 0.68 : 0.85;
-      const targetZoom = clamp((Math.min(width, height) * 0.72) / (combatSpan + 260), 0.34, maxZoom);
-      if (!camera2D.initialized) {
-        camera2D.x = focusX;
-        camera2D.y = focusY;
-        camera2D.zoom = targetZoom;
-        camera2D.initialized = true;
-      } else {
-        camera2D.x += (focusX - camera2D.x) * 0.09;
-        camera2D.y += (focusY - camera2D.y) * 0.09;
-        camera2D.zoom += (targetZoom - camera2D.zoom) * 0.045;
-      }
+      const targetZoom = clamp((Math.min(width, height) * 0.72) / 260, 0.34, maxZoom);
+      camera2D.x = camFocus.x;
+      camera2D.y = camFocus.y;
+      if (!camera2D.initialized) camera2D.zoom = targetZoom;
+      else camera2D.zoom += (targetZoom - camera2D.zoom) * 0.045;
+      camera2D.initialized = true;
     }
-
     ctx2D.save();
     ctx2D.fillStyle = "#070d14";
     ctx2D.fillRect(0, 0, width, height);
@@ -9199,6 +9187,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       tz - Math.sin(heading) * cameraDistance
     );
     threeControls.update();
+    threeCamera.lookAt(threeControls.target);
     threeCamInitialized = true;
   }
 
@@ -10450,40 +10439,21 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
     sync3DEntities();
 
-    // Follow the player, not the nearest creature. Enemy-midpoint framing made the
-    // camera drift sideways whenever a passive creature wandered or combat started.
-    // Translate camera and OrbitControls target by the same delta so manual orbit and
-    // pinch zoom remain intact while the player stays anchored in frame.
-    const player = centipedes.find(c => c.isPlayer && !c.dead) || centipedes[0];
+    // Process user orbit/zoom first, then anchor the camera to the live player.
+    // Preserve the user's current orbit and distance, but discard any stale pan offset.
+    const player = centipedes.find(c => c.isPlayer && !c.dead);
     if (player && threeControls) {
-      _camTarget3D.set(
-        player.x - ARENA.cx,
-        Math.max(0, player.z) * 0.28 + 34,
-        player.y - ARENA.cy
-      );
+      _camTarget3D.set(player.x - ARENA.cx, Math.max(0, player.z) * 0.28 + 34, player.y - ARENA.cy);
       if (!threeCamInitialized) {
         resetThreeCamera(player);
       } else {
-        // Hard-lock the orbit target to the player's current world position.
-        // Damped target interpolation can visibly lag behind fast mobile movement,
-        // and OrbitControls damping can retain stale pan deltas between frames.
-        // Move camera and target by the exact same world-space delta so orbit angle
-        // and zoom are preserved while the player remains the tracking anchor.
-        _camDelta3D.subVectors(_camTarget3D, threeControls.target);
-        threeControls.target.copy(_camTarget3D);
-        threeCamera.position.add(_camDelta3D);
         threeControls.update();
-
-        // OrbitControls can apply a queued pan from an earlier gesture after the
-        // target was assigned. Re-anchor once more after its update so the player
-        // remains the actual tracking target, not merely the requested target.
-        _camDelta3D.subVectors(_camTarget3D, threeControls.target);
-        threeCamera.position.add(_camDelta3D);
+        _camOffset3D.subVectors(threeCamera.position, threeControls.target);
         threeControls.target.copy(_camTarget3D);
+        threeCamera.position.copy(_camTarget3D).add(_camOffset3D);
         threeCamera.lookAt(_camTarget3D);
       }
     }
-
     const debugPanel = document.getElementById("rpg-camera-debug");
     if (debugPanel?.classList.contains("visible")) {
       const playerState = player ? `player#${player.id} x=${player.x.toFixed(1)} y=${player.y.toFixed(1)} z=${player.z.toFixed(1)}` : "PLAYER NOT FOUND";

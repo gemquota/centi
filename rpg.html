@@ -9926,15 +9926,16 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     ridge.scale.set(seg.r*profile,seg.r*(morphology?.shellStyle==="elytra"?.72:1),seg.r*profile);
     ridge.position.set(0, seg.r * height * .56, 0);
     segMesh.add(ridge);
-    if(morphology?.shellStyle==="elytra"||morphology?.shellStyle==="overlapping-tergites"){
-      const shellMat=new THREE.MeshStandardMaterial({color:form==="scarab"?0x1d6370:form==="roach"?0x765239:0x52633b,roughness:form==="scarab"?.38:.62,metalness:form==="scarab"?.3:.08});
+    if(morphology?.shellStyle==="elytra"&&Math.abs(t-.58)<.18){
+      const shellMat=new THREE.MeshStandardMaterial({color:0x1d6370,roughness:.38,metalness:.3});
+      const shell=new THREE.Mesh(new THREE.SphereGeometry(seg.r,12,8),shellMat);
+      shell.scale.set(2.75,.56,1.42);shell.position.set(-seg.r*.18,seg.r*.48,0);segMesh.add(shell);
+      const seam=new THREE.Mesh(new THREE.BoxGeometry(seg.r*4.8,seg.r*.035,seg.r*.045),ridgeMat);
+      seam.position.set(-seg.r*.18,seg.r*.8,0);segMesh.add(seam);
+    }else if(morphology?.shellStyle==="overlapping-tergites"){
+      const shellMat=new THREE.MeshStandardMaterial({color:0x765239,roughness:.62,metalness:.08});
       const shell=new THREE.Mesh(new THREE.SphereGeometry(seg.r,10,7),shellMat);
-      shell.scale.set(form==="scarab"?1.48:1.32,form==="scarab"?.5:.28,form==="scarab"?1.38:1.2);
-      shell.position.y=seg.r*.48;segMesh.add(shell);
-      if(form==="scarab"){
-        const seam=new THREE.Mesh(new THREE.BoxGeometry(seg.r*2.35,seg.r*.035,seg.r*.045),ridgeMat);
-        seam.position.set(0,seg.r*.77,0);segMesh.add(seam);
-      }
+      shell.scale.set(1.32,.28,1.2);shell.position.y=seg.r*.48;segMesh.add(shell);
     }
     if(withLegs){
       const legL = create3DLegRig(seg.r, -1, legMat, clawMat, morphology, segmentIndex, segmentCount);
@@ -10406,7 +10407,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
         group.userData.legMat,
         group.userData.clawMat,
         group.userData.ridgeMat,
-        true,
+        !c.rpgMorphology||segMeshes.length%c.rpgMorphology.legStride===0,
         c.rpgMorphology,
         segMeshes.length,
         c.segments.length

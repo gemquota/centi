@@ -6,9 +6,9 @@ const zone={id:"rootwild",level:1,hue:112,foes:["Mossback"],exits:[{side:"east",
 
 test("tunnel map connects the central chamber to each registered gate",()=>{
  const map=getRpgTunnelMap(zone,1400);
- assert.equal(map.paths.length,6);
+ assert.equal(map.paths.length,15);
  assert.equal(map.paths.filter(path=>path.gate).length,2);
- assert.equal(map.paths.filter(path=>path.branch).length,4);
+ assert.equal(map.paths.filter(path=>path.branch).length,13);
  for(const path of map.paths.filter(p=>p.gate)){
   const end=path.points.at(-1);
   assert.ok(Math.abs(end.x)>1200||Math.abs(end.y)>1200);
@@ -80,6 +80,28 @@ test("Crownfall opens in a four-times chamber and the Outer Ward occupies the be
  assert.equal(resolveRpgTunnelPosition({id:"palaceward",exits:[]},ruin.x,ruin.y,18,1400).collided,true);
 });
 
+
+test("three expansion passes more than double the playable districts in every region",()=>{
+ const zones=[
+  {id:"crownfall",exits:[{side:"south",to:"palaceward"}]},
+  {id:"palaceward",exits:[{side:"north",to:"crownfall"},{side:"south",to:"rootwild"}]},
+  {id:"rootwild",exits:[{side:"north",to:"palaceward"},{side:"east",to:"glassfen"},{side:"south",to:"ironhollow"}]},
+  {id:"glassfen",exits:[{side:"west",to:"rootwild"},{side:"south",to:"palegrave"}]},
+  {id:"ironhollow",exits:[{side:"north",to:"rootwild"},{side:"east",to:"palegrave"}]},
+  {id:"palegrave",exits:[{side:"north",to:"glassfen"},{side:"west",to:"ironhollow"}]}
+ ];
+ for(const zone of zones){
+  const map=getRpgTunnelMap(zone,1400);
+  assert.equal(map.expansionPass,3,zone.id+" pass marker");
+  assert.equal(map.expansionWings,6,zone.id+" new districts");
+  assert.equal(map.expansionLoops,3,zone.id+" alternate loops");
+  assert.equal(map.expansionLandmarks,6,zone.id+" authored landmarks");
+  assert.ok(map.chambers.length>=10,zone.id+" expanded chambers");
+  assert.ok(map.paths.length>=12,zone.id+" expanded routes");
+  assert.ok(map.landmarks.length>=12,zone.id+" expanded landmarks");
+  assert.ok(map.obstacles.length>=7,zone.id+" cover obstacles");
+ }
+});
 
 test("all six zones expose fixed, region-specific landmarks and additional solid obstacles",()=>{
  const zones=[

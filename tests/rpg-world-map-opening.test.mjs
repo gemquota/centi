@@ -48,8 +48,10 @@ test("3D camera hard-locks its target to the live player position every render f
   assert.ok(start>=0&&end>start,"render3D camera update must exist");
   const render=html.slice(start,end);
   assert.match(render,/centipedes\.find\(c => c\.isPlayer && !c\.dead\)/);
-  assert.match(render,/_camDelta3D\.subVectors\(_camTarget3D, threeControls\.target\)/);
+  assert.match(render,/threeControls\.update\(\)/);
+  assert.match(render,/_camOffset3D\.subVectors\(threeCamera\.position, threeControls\.target\)/);
   assert.match(render,/threeControls\.target\.copy\(_camTarget3D\)/);
-  assert.match(render,/threeCamera\.position\.add\(_camDelta3D\)/);
+  assert.match(render,/threeCamera\.position\.copy\(_camTarget3D\)\.add\(_camOffset3D\)/);
+  assert.match(render,/threeCamera\.lookAt\(_camTarget3D\)/);
   assert.match(html,/threeControls\.enableDamping = false/);
 });

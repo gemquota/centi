@@ -9378,6 +9378,52 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       rubble.scale.set(1.35,.62,.92);rubble.position.set(obstacle.x,obstacle.radius*.42,obstacle.y);
       rubble.rotation.set(.08,(obstacle.x-obstacle.y)*.001,.16);rubble.castShadow=true;rubble.receiveShadow=true;group.add(rubble);
     }
+
+    // Fixed regional landmarks: large silhouettes that make routes and chambers memorable.
+    const lmStone=new THREE.MeshStandardMaterial({color:profile.edge,roughness:.98});
+    const lmGlow=new THREE.MeshStandardMaterial({color:profile.glow,emissive:profile.glow,emissiveIntensity:.18,roughness:.55});
+    const lmDark=new THREE.MeshStandardMaterial({color:profile.rock,roughness:1});
+    const lmMetal=new THREE.MeshStandardMaterial({color:profile.accent,metalness:.5,roughness:.5});
+    for(const landmark of map.landmarks||[]){
+      const root=new THREE.Group();root.position.set(landmark.x,0,landmark.y);root.scale.setScalar(landmark.size||1);
+      const mesh=(geo,mat,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;root.add(m);return m;};
+      const pillar=(x,z,height=190,mat=lmStone)=>mesh(new THREE.CylinderGeometry(34,50,height,7),mat,x,height/2,z);
+      switch(landmark.kind){
+        case "broken-throne": mesh(new THREE.BoxGeometry(150,28,100),lmStone,0,58,0);pillar(-58,0,160);pillar(58,0,160);mesh(new THREE.BoxGeometry(150,100,28),lmStone,0,110,-38);break;
+        case "banner-pillar": pillar(0,0,250);mesh(new THREE.BoxGeometry(110,92,8),lmGlow,60,205,0);break;
+        case "fallen-statue": mesh(new THREE.DodecahedronGeometry(1,0),lmStone,0,50,0,95,.72,48);pillar(65,0,120,lmDark);break;
+        case "cracked-arch": case "collapsed-arch": case "glass-arch":
+          for(let i=0;i<5;i++)mesh(new THREE.BoxGeometry(34,150,38),lmStone,-110+i*55,75,0);
+          mesh(new THREE.TorusGeometry(110,18,6,18,Math.PI*1.45),lmStone,0,130,0);break;
+        case "weapon-rack": case "siege-engine": case "chitin-press":
+          mesh(new THREE.BoxGeometry(170,90,85),lmDark,0,50,0);for(let i=-2;i<=2;i++)mesh(new THREE.CylinderGeometry(4,4,150,5),lmMetal,i*25,140,0);break;
+        case "bone-pile": case "fossil-rib": case "bone-tree":
+          for(let i=0;i<5;i++)mesh(new THREE.TorusGeometry(70+i*8,8,5,18,Math.PI),lmStone,(i-2)*30,55+i*12,0);break;
+        case "giant-root": case "root-bridge":
+          for(let i=0;i<4;i++){const branch=mesh(new THREE.CylinderGeometry(18,42,300,7),lmDark,(i-1.5)*38,110,0);branch.rotation.z=(i-1.5)*.28;}break;
+        case "fungal-tree": case "spore-cluster":
+          pillar(0,0,180,lmDark);for(let i=0;i<4;i++)mesh(new THREE.SphereGeometry(55,8,6),lmGlow,Math.cos(i*Math.PI/2)*62,195+Math.sin(i*2)*25,Math.sin(i*Math.PI/2)*62,1,.55,1);break;
+        case "resin-pillar": case "crystal-cluster": case "ore-vein": case "pale-obelisk": case "nest-spire":
+          for(let i=0;i<4;i++){const crystal=mesh(new THREE.ConeGeometry(28+i*5,190+i*35,6),lmGlow,(i-1.5)*38,100,((i%2)-.5)*55);crystal.rotation.z=(i-1.5)*.13;}break;
+        case "reed-bed": case "coral-fan":
+          for(let i=0;i<7;i++){const reed=mesh(new THREE.ConeGeometry(14,150+(i%3)*35,5),lmGlow,(i-3)*32,80,Math.sin(i)*32);reed.rotation.z=(i-3)*.12;}break;
+        case "sunken-pillar": case "basalt-column": case "ossuary-pillar": pillar(0,0,230);break;
+        case "pool-vent": case "molten-crack":
+          mesh(new THREE.CircleGeometry(100,24),lmGlow,0,1,0,1,.1,1).rotation.x=-Math.PI/2;break;
+        case "dry-fountain": case "slag-forge": case "shattered-sarcophagus":
+          mesh(new THREE.CylinderGeometry(75,100,55,8),lmStone,0,28,0);mesh(new THREE.TorusGeometry(80,9,6,24),lmMetal,0,58,0);break;
+        case "broken-aviary":
+          for(let i=0;i<4;i++)pillar(Math.cos(i*Math.PI/2)*95,Math.sin(i*Math.PI/2)*95,170);
+          mesh(new THREE.TorusGeometry(125,8,5,24),lmMetal,0,175,0);break;
+        case "chain-hoist": pillar(0,0,240,lmMetal);mesh(new THREE.BoxGeometry(130,16,16),lmMetal,0,220,0);break;
+        case "burrow-mouth":
+          mesh(new THREE.TorusGeometry(90,22,7,24),lmDark,0,8,0,1,.72,1);break;
+        case "barricade":
+          mesh(new THREE.BoxGeometry(190,85,42),lmDark,0,42,0);break;
+        default: mesh(new THREE.DodecahedronGeometry(1,0),lmGlow,0,80,0,90,120,90);
+      }
+      group.add(root);
+    }
     for(const chamber of map.chambers) {
       const disk=new THREE.Mesh(new THREE.CircleGeometry(chamber.radius,32),corridorMat);
       disk.rotation.x=-Math.PI/2;disk.position.set(chamber.x,-.2,chamber.y);group.add(disk);

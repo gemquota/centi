@@ -79,3 +79,25 @@ test("Crownfall opens in a four-times chamber and the Outer Ward occupies the be
  const ruin=ward.obstacles[0];
  assert.equal(resolveRpgTunnelPosition({id:"palaceward",exits:[]},ruin.x,ruin.y,18,1400).collided,true);
 });
+
+
+test("all six zones expose fixed, region-specific landmarks and additional solid obstacles",()=>{
+ const zones=[
+  {id:"crownfall",exits:[{side:"south",to:"palaceward"}]},
+  {id:"palaceward",exits:[{side:"north",to:"crownfall"},{side:"south",to:"rootwild"}]},
+  {id:"rootwild",exits:[{side:"north",to:"palaceward"},{side:"east",to:"glassfen"},{side:"south",to:"ironhollow"}]},
+  {id:"glassfen",exits:[{side:"west",to:"rootwild"},{side:"south",to:"palegrave"}]},
+  {id:"ironhollow",exits:[{side:"north",to:"rootwild"},{side:"east",to:"palegrave"}]},
+  {id:"palegrave",exits:[{side:"north",to:"glassfen"},{side:"west",to:"ironhollow"}]}
+ ];
+ const kinds=new Set();
+ for(const zone of zones){
+  const map=getRpgTunnelMap(zone,1400);
+  assert.equal(map.landmarks.length,6,zone.id+" landmark count");
+  assert.ok(map.obstacles.length>=4,zone.id+" obstacle count");
+  for(const landmark of map.landmarks)kinds.add(landmark.kind);
+  const obstacle=map.obstacles[0];
+  assert.equal(resolveRpgTunnelPosition(zone,obstacle.x,obstacle.y,18,1400).collided,true,zone.id+" obstacle collision");
+ }
+ assert.ok(kinds.size>=20);
+});

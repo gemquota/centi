@@ -2736,7 +2736,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     ARENA.cy = 0;
     const baseMin = clamp(Math.min(width, height), 420, 900);
     ARENA.radius = Math.round(baseMin * 0.44 * ARENA_SCALE);
-    ARENA.squareHalf = Math.round(baseMin * 0.42 * ARENA_SCALE);
+    // The RPG regions now occupy 2.56x the former walkable area (1.6x each axis).
+    ARENA.squareHalf = Math.round(baseMin * 0.42 * ARENA_SCALE * 1.6);
 
     camera2D.zoom = width < 700 ? 0.68 : 0.85;
 

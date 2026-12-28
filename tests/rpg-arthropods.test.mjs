@@ -60,3 +60,17 @@ test("applying the same morphology twice does not compound segment or head scali
  assert.deepEqual(entity.segments.map(segment=>segment.r),radii);
  assert.equal(entity.headRadius,head);
 });
+
+test("species can be switched without progressively losing legs or compounding armour and health",()=>{
+ const entity={traits:{},headRadius:10,maxHealth:100,currentHp:100,
+  segments:Array.from({length:8},()=>({r:10,armor:1})),
+  legs:Array.from({length:8},(_,segIndex)=>({segIndex}))};
+ applyRpgArthropodMorphology(entity,"roach");
+ applyRpgArthropodMorphology(entity,"spider");
+ assert.equal(entity.legs.length,8,"spider restores all original leg anchors");
+ assert.equal(entity.maxHealth,96);
+ assert.ok(entity.segments.every(segment=>segment.armor===1));
+ applyRpgArthropodMorphology(entity,"scarab");
+ assert.equal(entity.maxHealth,165);
+ assert.ok(entity.segments.every(segment=>segment.armor===1.35));
+});

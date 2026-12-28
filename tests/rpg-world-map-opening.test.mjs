@@ -54,4 +54,5 @@ test("3D camera hard-locks its target to the live player position every render f
   assert.match(render,/threeCamera\.position\.copy\(_camTarget3D\)\.add\(_camOffset3D\)/);
   assert.match(render,/threeCamera\.lookAt\(_camTarget3D\)/);
   assert.match(html,/threeControls\.enableDamping = false/);
+  assert.match(html,/const cameraDistance = 2100 \* portraitFactor/);
 });

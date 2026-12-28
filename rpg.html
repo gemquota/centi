@@ -9868,51 +9868,61 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     }
   }
 
-  function create3DLegRig(segR, side, legMat, clawMat) {
+  function create3DLegRig(segR, side, legMat, clawMat, morphology=null, segmentIndex=0, segmentCount=1) {
     const geos = ensure3DSharedGeos();
+    const form=morphology?.legStyle||"centipede";
+    const rear=segmentIndex/Math.max(1,segmentCount-1)>.68;
+    const hopperRear=form==="saltatorial"&&rear;
+    const spider=form==="arachnid";
+    const compact=form==="fossorial";
     const hip = new THREE.Group();
-    hip.position.set(0, -segR * 0.08, side * segR * 0.80);
-
-    // Upper chitin femur angling outward & slightly upward to the knee
+    hip.position.set(0, -segR * (form==="cursorial"?.02:.08), side * segR * (spider?1.02:.80));
     const femur = new THREE.Mesh(geos.femur, legMat);
-    femur.scale.set(segR, segR * 1.12, segR);
-    femur.rotation.x = side * 1.24;
+    femur.scale.set(segR*(hopperRear?1.9:compact?1.15:spider?.82:1),segR*(hopperRear?1.85:spider?1.35:1.12),segR*(hopperRear?1.25:1));
+    femur.rotation.x = side * (spider?1.02:compact?1.45:1.24);
     hip.add(femur);
-
-    // Articulated knee joint + lower tapered tibia/tarsal claw reaching the arena floor
     const knee = new THREE.Group();
-    knee.position.set(0, segR * 0.36, side * segR * 1.06);
-
+    knee.position.set(0, segR * (hopperRear?.62:spider?.18:.36), side * segR * (spider?1.72:compact?.9:1.06));
     const kneeCap = new THREE.Mesh(geos.knee, clawMat);
-    kneeCap.scale.setScalar(segR);
+    kneeCap.scale.setScalar(segR*(spider?.72:1));
     knee.add(kneeCap);
-
     const tibia = new THREE.Mesh(geos.tibia, clawMat);
-    tibia.scale.set(segR, segR * 1.08, segR);
-    tibia.rotation.x = -side * 0.42;
+    tibia.scale.set(segR*(spider?.78:1),segR*(hopperRear?1.8:spider?1.75:compact?.85:1.08),segR*(spider?.78:1));
+    tibia.rotation.x = -side * (spider?.68:hopperRear?.72:.42);
     knee.add(tibia);
-
     hip.add(knee);
     return { hip, knee };
   }
 
-  function create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat, withLegs=true) {
+  function create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat, withLegs=true, morphology=null, segmentIndex=0, segmentCount=1) {
     const geos = ensure3DSharedGeos();
+    const form=morphology?.headForm||"hopper",style=morphology?.legStyle||"centipede";
     const segGeo = new THREE.SphereGeometry(seg.r, 14, 10);
-    segGeo.scale(1.12, 0.72, 1.0);
+    const body=morphology?.bodyProfile;
+    const t=segmentIndex/Math.max(1,segmentCount-1);
+    const profile=body?.profile?.length?body.profile[Math.round(t*(body.profile.length-1))]:1;
+    const aspect=body?.length||1;
+    const height=body?.height||.72;
+    segGeo.scale(1.12*aspect, height*(form==="scarab"?1.15:1), style==="arachnid"?1.12:1.0);
     const segMesh = new THREE.Mesh(segGeo, chitinMat);
     segMesh.castShadow = true;
-
-    // Dorsal armored tergite plate crest
     const ridge = new THREE.Mesh(geos.ridge, ridgeMat);
-    ridge.scale.setScalar(seg.r);
-    ridge.position.set(0, seg.r * 0.56, 0);
+    ridge.scale.set(seg.r*profile,seg.r*(morphology?.shellStyle==="elytra"?.72:1),seg.r*profile);
+    ridge.position.set(0, seg.r * height * .56, 0);
     segMesh.add(ridge);
-
-    // Articulated left & right walking legs
+    if(morphology?.shellStyle==="elytra"||morphology?.shellStyle==="overlapping-tergites"){
+      const shellMat=new THREE.MeshStandardMaterial({color:form==="scarab"?0x1d6370:form==="roach"?0x765239:0x52633b,roughness:form==="scarab"?.38:.62,metalness:form==="scarab"?.3:.08});
+      const shell=new THREE.Mesh(new THREE.SphereGeometry(seg.r,10,7),shellMat);
+      shell.scale.set(form==="scarab"?1.48:1.32,form==="scarab"?.5:.28,form==="scarab"?1.38:1.2);
+      shell.position.y=seg.r*.48;segMesh.add(shell);
+      if(form==="scarab"){
+        const seam=new THREE.Mesh(new THREE.BoxGeometry(seg.r*2.35,seg.r*.035,seg.r*.045),ridgeMat);
+        seam.position.set(0,seg.r*.77,0);segMesh.add(seam);
+      }
+    }
     if(withLegs){
-      const legL = create3DLegRig(seg.r, -1, legMat, clawMat);
-      const legR = create3DLegRig(seg.r, 1, legMat, clawMat);
+      const legL = create3DLegRig(seg.r, -1, legMat, clawMat, morphology, segmentIndex, segmentCount);
+      const legR = create3DLegRig(seg.r, 1, legMat, clawMat, morphology, segmentIndex, segmentCount);
       segMesh.add(legL.hip, legR.hip);
       segMesh.userData.legL = legL;
       segMesh.userData.legR = legR;
@@ -10215,7 +10225,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
     // Segment meshes with articulated 3D leg pairs
     for (let i = 0; i < c.segments.length; i++) {
-      const seg=c.segments[i],segMesh = create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat,!c.rpgMorphology||i%c.rpgMorphology.legStride===0);
+      const seg=c.segments[i],segMesh = create3DSegmentMesh(seg, chitinMat, legMat, clawMat, ridgeMat,!c.rpgMorphology||i%c.rpgMorphology.legStride===0,c.rpgMorphology,i,c.segments.length);
       if(c.rpgMorphology?.headForm==="scarab"||c.rpgMorphology?.headForm==="roach"){
         const shellMat=new THREE.MeshStandardMaterial({color:c.rpgMorphology.headForm==="scarab"?0x1d6370:0x765239,roughness:.48,metalness:.24});
         const shell=new THREE.Mesh(new THREE.SphereGeometry(seg.r,10,7),shellMat);
@@ -10379,7 +10389,11 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
         group.userData.chitinMat,
         group.userData.legMat,
         group.userData.clawMat,
-        group.userData.ridgeMat
+        group.userData.ridgeMat,
+        true,
+        c.rpgMorphology,
+        segMeshes.length,
+        c.segments.length
       );
       group.add(segMesh);
       segMeshes.push(segMesh);

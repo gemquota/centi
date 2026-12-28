@@ -58,6 +58,29 @@ const EXPANSION_WINGS = Object.freeze({
   ]
 });
 
+
+/**
+ * Pass 2: cross-links turn the new wings into districts instead of dead-end
+ * spokes. Three broad loops per zone create alternate routes and backtracking.
+ */
+const EXPANSION_LINKS = Object.freeze({
+  crownfall:[[0,1],[2,3],[4,5]],palaceward:[[0,1],[1,4],[3,5]],
+  rootwild:[[0,1],[2,3],[4,5]],glassfen:[[0,1],[1,2],[3,4]],
+  ironhollow:[[0,1],[1,2],[3,4]],palegrave:[[0,1],[2,3],[4,5]]
+});
+function expandMapPassTwo(zone, map) {
+  const wings=EXPANSION_WINGS[zone.id]||[],links=EXPANSION_LINKS[zone.id]||[];
+  if(!links.length)return map;
+  const paths=[...map.paths],scale=map.scale,detailScale=Math.min(1.25,scale);
+  for(const [i,[a,b]] of links.entries()){
+    const A=wings[a],B=wings[b];if(!A||!B)continue;
+    const start={x:A[1]*scale,y:A[2]*scale},end={x:B[1]*scale,y:B[2]*scale};
+    const bend={x:(start.x+end.x)*.5+(i%2?130:-130)*scale,y:(start.y+end.y)*.5+(i%2?110:-110)*scale};
+    paths.push(Object.freeze({id:zone.id+":district-loop:"+i,points:Object.freeze([Object.freeze(start),Object.freeze(bend),Object.freeze(end)]),width:(152+i*12)*detailScale,branch:true,loop:true,expansionPass:2}));
+  }
+  return Object.freeze({...map,paths:Object.freeze(paths),expansionPass:2,expansionLoops:links.length});
+}
+
 function expandMapPassOne(zone, base) {
   const wings=EXPANSION_WINGS[zone.id]||[];
   if(!wings.length)return base;
@@ -257,7 +280,7 @@ function buildMap(zone, halfExtent) {
 
 export function getRpgTunnelMap(zone, halfExtent=1400) {
   const key=zone.id+":"+halfExtent;
-  if(!MAPS.has(key)) MAPS.set(key,expandMapPassOne(zone,buildMap(zone,halfExtent)));
+  if(!MAPS.has(key)) MAPS.set(key,expandMapPassTwo(zone,expandMapPassOne(zone,buildMap(zone,halfExtent))));
   return MAPS.get(key);
 }
 

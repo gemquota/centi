@@ -19,6 +19,84 @@ function buildLandmarks(zoneId, scale) {
 }
 
 
+
+/**
+ * Pass 1: each region gains a second ring of named territory.
+ * Coordinates are authored in the shared 1400-unit design space and scaled
+ * with the region, so phone and desktop layouts preserve the same proportions.
+ */
+const EXPANSION_WINGS = Object.freeze({
+  crownfall:[
+    ["West Curtain Walk",-880,-430,168,-520,-110],["Royal Kitchens",-760,430,176,-390,560],
+    ["East Scriptorium",850,-360,162,520,115],["Broken Menagerie",900,500,190,520,115],
+    ["Lower Breachworks",80,1080,180,42,850],["Banner Cloister",-1030,120,150,-520,-110]
+  ],
+  palaceward:[
+    ["Northwest Rampart", -900,-900,168,-550,-560],["East Bastion",980,-170,190,900,0],
+    ["South Parade Ground",100,1010,205,0,900],["West Gatehouse",-1010,160,188,-900,0],
+    ["Lower Cistern Vault",820,820,180,650,650],["Aviary Underworks",-760,-760,160,-550,-560]
+  ],
+  rootwild:[
+    ["Crownroot Canopy",-980,-720,188,-560,-330],["The Sapfall Steps",980,-640,176,610,-330],
+    ["Murmurroot Galleries",-990,520,190,-530,650],["The Lantern Fungus Fields",980,780,202,590,610],
+    ["Buried Seed Vault",-120,1080,170,-530,650],["The Rootbound Crossing",120,-1060,176,0,-650]
+  ],
+  glassfen:[
+    ["The Silt Cathedral",-1080,-760,192,-690,-500],["Prism Shoals",1020,-650,182,480,-330],
+    ["Drowned Bell Court",1080,570,196,670,360],["The Reed Labyrinth",-980,760,190,-400,550],
+    ["Undertow Grotto",80,1080,178,-60,430],["The Sunken Observatory",-180,-1080,176,-120,80]
+  ],
+  ironhollow:[
+    ["The Cinder Galleries",-980,-760,190,-520,-360],["Foundry Exchange",1040,-760,188,620,-500],
+    ["The Chainworks",1040,520,190,620,-500],["Basalt Reservoir",-980,780,206,-470,560],
+    ["Deep Ore Chapel",100,1080,184,-470,560],["The Furnace Crown",-120,-1080,178,90,70]
+  ],
+  palegrave:[
+    ["The Ribcage Nave",980,-900,196,520,-430],["Silent Processional",-1020,-940,188,-540,-520],
+    ["The Reliquary Steps",1020,900,208,560,470],["The Pale Nursery",-1020,760,196,560,470],
+    ["Lower Ossuary",0,1100,184,560,470],["The Choir of Bones",0,-1120,190,-540,-520]
+  ]
+});
+
+
+/**
+ * Pass 2: cross-links turn the new wings into districts instead of dead-end
+ * spokes. Three broad loops per zone create alternate routes and backtracking.
+ */
+const EXPANSION_LINKS = Object.freeze({
+  crownfall:[[0,1],[2,3],[4,5]],palaceward:[[0,1],[1,4],[3,5]],
+  rootwild:[[0,1],[2,3],[4,5]],glassfen:[[0,1],[1,2],[3,4]],
+  ironhollow:[[0,1],[1,2],[3,4]],palegrave:[[0,1],[2,3],[4,5]]
+});
+function expandMapPassTwo(zone, map) {
+  const wings=EXPANSION_WINGS[zone.id]||[],links=EXPANSION_LINKS[zone.id]||[];
+  if(!links.length)return map;
+  const paths=[...map.paths],scale=map.scale,detailScale=Math.min(1.25,scale);
+  for(const [i,[a,b]] of links.entries()){
+    const A=wings[a],B=wings[b];if(!A||!B)continue;
+    const start={x:A[1]*scale,y:A[2]*scale},end={x:B[1]*scale,y:B[2]*scale};
+    const bend={x:(start.x+end.x)*.5+(i%2?130:-130)*scale,y:(start.y+end.y)*.5+(i%2?110:-110)*scale};
+    paths.push(Object.freeze({id:zone.id+":district-loop:"+i,points:Object.freeze([Object.freeze(start),Object.freeze(bend),Object.freeze(end)]),width:(152+i*12)*detailScale,branch:true,loop:true,expansionPass:2}));
+  }
+  return Object.freeze({...map,paths:Object.freeze(paths),expansionPass:2,expansionLoops:links.length});
+}
+
+function expandMapPassOne(zone, base) {
+  const wings=EXPANSION_WINGS[zone.id]||[];
+  if(!wings.length)return base;
+  const scale=base.scale,detailScale=Math.min(1.25,scale);
+  const chambers=[...base.chambers],paths=[...base.paths],resources=[...base.resources];
+  for(const [i,[name,x,y,radius,fromX,fromY]] of wings.entries()){
+    const chamber={x:x*scale,y:y*scale,radius:radius*detailScale,name};
+    const from={x:fromX*scale,y:fromY*scale};
+    const bend={x:(from.x+chamber.x)*.48+(i%2?90:-90)*scale,y:(from.y+chamber.y)*.48+(i%2?-70:70)*scale};
+    chambers.push(Object.freeze(chamber));
+    paths.push(Object.freeze({id:zone.id+":expansion-wing:"+i,points:Object.freeze([Object.freeze(from),Object.freeze(bend),Object.freeze({x:chamber.x,y:chamber.y})]),width:(174+(i%3)*18)*detailScale,branch:true,expansionPass:1}));
+    resources.push(Object.freeze({id:zone.id+":wing-cache:"+i,x:chamber.x+(i%2?28:-28)*scale,y:chamber.y-24*scale,radius:24*detailScale,kind:["relic","ore","fruit","shard","pool","root"][i%6],poi:true}));
+  }
+  return Object.freeze({...base,chambers:Object.freeze(chambers),paths:Object.freeze(paths),resources:Object.freeze(resources),expansionPass:1,expansionWings:wings.length});
+}
+
 function buildMap(zone, halfExtent) {
   const scale = halfExtent / 1400;
   const detailScale = Math.min(1.25, scale);
@@ -200,9 +278,37 @@ function buildMap(zone, halfExtent) {
   return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette),landmarks:buildLandmarks(zone.id,scale)});
 }
 
+
+/**
+ * Pass 3: every new district receives a recognisable skyline and physical
+ * cover. These are authored as regional set-dressing, not random clutter.
+ */
+const EXPANSION_SCENERY = Object.freeze({
+ crownfall:[["collapsed-arch",-880,-430],["weapon-rack",-760,430],["fallen-statue",850,-360],["bone-pile",900,500],["banner-pillar",80,1080],["cracked-arch",-1030,120]],
+ palaceward:[["collapsed-arch",-900,-900],["siege-engine",980,-170],["fallen-statue",100,1010],["barricade",-1010,160],["sunken-pillar",820,820],["broken-aviary",-760,-760]],
+ rootwild:[["giant-root",-980,-720],["fungal-tree",980,-640],["spore-cluster",-990,520],["resin-pillar",980,780],["root-bridge",120,-1060],["burrow-mouth",-120,1080]],
+ glassfen:[["crystal-cluster",-1080,-760],["reed-bed",1020,-650],["sunken-pillar",1080,570],["coral-fan",-980,760],["pool-vent",80,1080],["glass-arch",-180,-1080]],
+ ironhollow:[["ore-vein",-980,-760],["slag-forge",1040,-760],["chain-hoist",1040,520],["basalt-column",-980,780],["molten-crack",100,1080],["chitin-press",-120,-1080]],
+ palegrave:[["fossil-rib",980,-900],["ossuary-pillar",-1020,-940],["bone-tree",1020,900],["pale-obelisk",-1020,760],["shattered-sarcophagus",0,1100],["nest-spire",0,-1120]]
+});
+function expandMapPassThree(zone, map) {
+ const specs=EXPANSION_SCENERY[zone.id]||[];
+ if(!specs.length)return map;
+ const scale=map.scale,detailScale=Math.min(1.25,scale);
+ const landmarks=[...(map.landmarks||[])],obstacles=[...(map.obstacles||[])];
+ for(const [i,[kind,x,y]] of specs.entries()){
+  landmarks.push(Object.freeze({id:zone.id+":district-landmark:"+i,kind,x:x*scale,y:y*scale,size:1.05+(i%3)*.12}));
+  if(i%2===0){
+   const angle=(i*2.399963229728653),offset=112*scale;
+   obstacles.push(Object.freeze({x:x*scale+Math.cos(angle)*offset,y:y*scale+Math.sin(angle)*offset,radius:(42+(i%3)*8)*scale,kind:["ruin-block","root-boulder","glass-spire","slag-pillar","bone-pillar"][i%5]}));
+  }
+ }
+ return Object.freeze({...map,landmarks:Object.freeze(landmarks),obstacles:Object.freeze(obstacles),expansionPass:3,expansionLandmarks:specs.length});
+}
+
 export function getRpgTunnelMap(zone, halfExtent=1400) {
   const key=zone.id+":"+halfExtent;
-  if(!MAPS.has(key)) MAPS.set(key,buildMap(zone,halfExtent));
+  if(!MAPS.has(key)) MAPS.set(key,expandMapPassThree(zone,expandMapPassTwo(zone,expandMapPassOne(zone,buildMap(zone,halfExtent)))));
   return MAPS.get(key);
 }
 

@@ -278,9 +278,37 @@ function buildMap(zone, halfExtent) {
   return Object.freeze({zoneId:zone.id,halfExtent,scale,hub,paths:Object.freeze(paths),chambers:Object.freeze(chambers),resources:Object.freeze(resources),palette:Object.freeze(palette),landmarks:buildLandmarks(zone.id,scale)});
 }
 
+
+/**
+ * Pass 3: every new district receives a recognisable skyline and physical
+ * cover. These are authored as regional set-dressing, not random clutter.
+ */
+const EXPANSION_SCENERY = Object.freeze({
+ crownfall:[["collapsed-arch",-880,-430],["weapon-rack",-760,430],["fallen-statue",850,-360],["bone-pile",900,500],["banner-pillar",80,1080],["cracked-arch",-1030,120]],
+ palaceward:[["collapsed-arch",-900,-900],["siege-engine",980,-170],["fallen-statue",100,1010],["barricade",-1010,160],["sunken-pillar",820,820],["broken-aviary",-760,-760]],
+ rootwild:[["giant-root",-980,-720],["fungal-tree",980,-640],["spore-cluster",-990,520],["resin-pillar",980,780],["root-bridge",120,-1060],["burrow-mouth",-120,1080]],
+ glassfen:[["crystal-cluster",-1080,-760],["reed-bed",1020,-650],["sunken-pillar",1080,570],["coral-fan",-980,760],["pool-vent",80,1080],["glass-arch",-180,-1080]],
+ ironhollow:[["ore-vein",-980,-760],["slag-forge",1040,-760],["chain-hoist",1040,520],["basalt-column",-980,780],["molten-crack",100,1080],["chitin-press",-120,-1080]],
+ palegrave:[["fossil-rib",980,-900],["ossuary-pillar",-1020,-940],["bone-tree",1020,900],["pale-obelisk",-1020,760],["shattered-sarcophagus",0,1100],["nest-spire",0,-1120]]
+});
+function expandMapPassThree(zone, map) {
+ const specs=EXPANSION_SCENERY[zone.id]||[];
+ if(!specs.length)return map;
+ const scale=map.scale,detailScale=Math.min(1.25,scale);
+ const landmarks=[...(map.landmarks||[])],obstacles=[...(map.obstacles||[])];
+ for(const [i,[kind,x,y]] of specs.entries()){
+  landmarks.push(Object.freeze({id:zone.id+":district-landmark:"+i,kind,x:x*scale,y:y*scale,size:1.05+(i%3)*.12}));
+  if(i%2===0){
+   const angle=(i*2.399963229728653),offset=112*scale;
+   obstacles.push(Object.freeze({x:x*scale+Math.cos(angle)*offset,y:y*scale+Math.sin(angle)*offset,radius:(42+(i%3)*8)*scale,kind:["ruin-block","root-boulder","glass-spire","slag-pillar","bone-pillar"][i%5]}));
+  }
+ }
+ return Object.freeze({...map,landmarks:Object.freeze(landmarks),obstacles:Object.freeze(obstacles),expansionPass:3,expansionLandmarks:specs.length});
+}
+
 export function getRpgTunnelMap(zone, halfExtent=1400) {
   const key=zone.id+":"+halfExtent;
-  if(!MAPS.has(key)) MAPS.set(key,expandMapPassTwo(zone,expandMapPassOne(zone,buildMap(zone,halfExtent))));
+  if(!MAPS.has(key)) MAPS.set(key,expandMapPassThree(zone,expandMapPassTwo(zone,expandMapPassOne(zone,buildMap(zone,halfExtent)))));
   return MAPS.get(key);
 }
 

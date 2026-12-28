@@ -80,15 +80,18 @@ export function applyRpgArthropodMorphology(entity,speciesId){
   entity.rpgBaseHeadRadius??=entity.headRadius;
   entity.headRadius=entity.rpgBaseHeadRadius*form.headScale;
   entity.rpgBaseSegmentRadii??=entity.segments.map(segment=>segment.r);
+  entity.rpgBaseSegmentArmor??=entity.segments.map(segment=>segment.armor??1);
+  entity.rpgBaseLegs??=entity.legs.slice();
+  entity.rpgBaseMaxHealth??=entity.maxHealth;
   const baseRadii=entity.rpgBaseSegmentRadii;
   for(let i=0;i<entity.segments.length;i++){
     const t=i/Math.max(1,entity.segments.length-1);
     const width=sampleProfile(form.width,t);
     entity.segments[i].r=Math.max(4.5,(baseRadii[i]??baseRadii.at(-1)??10)*width);
-    entity.segments[i].armor=(entity.segments[i].armor||1)*(1+form.armor);
+    entity.segments[i].armor=(entity.rpgBaseSegmentArmor[i]??1)*(1+form.armor);
   }
-  entity.legs=entity.legs.filter(leg=>leg.segIndex%form.legStride===0);
-  entity.maxHealth*=form.defense;
+  entity.legs=entity.rpgBaseLegs.filter(leg=>leg.segIndex%form.legStride===0);
+  entity.maxHealth=entity.rpgBaseMaxHealth*form.defense;
   entity.currentHp=entity.maxHealth;
   return entity;
 }

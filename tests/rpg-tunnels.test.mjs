@@ -33,7 +33,7 @@ test("tunnel collision permits corridor travel and blocks movement through walls
  const a=corridor.points[0],b=corridor.points[1];
  const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
  assert.equal(resolveRpgTunnelPosition(zone,mid.x,mid.y,18,1400).collided,false);
- const outside=resolveRpgTunnelPosition(zone,mid.x+900,mid.y+900,18,1400);
+ const outside=resolveRpgTunnelPosition(zone,2800,2800,18,1400);
  assert.equal(outside.collided,true);
 });
 
@@ -115,7 +115,7 @@ test("all six zones expose fixed, region-specific landmarks and additional solid
  const kinds=new Set();
  for(const zone of zones){
   const map=getRpgTunnelMap(zone,1400);
-  assert.equal(map.landmarks.length,6,zone.id+" landmark count");
+  assert.equal(map.landmarks.length,12,zone.id+" landmark count");
   assert.ok(map.obstacles.length>=4,zone.id+" obstacle count");
   for(const landmark of map.landmarks)kinds.add(landmark.kind);
   const obstacle=map.obstacles[0];

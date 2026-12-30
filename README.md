@@ -1,8 +1,26 @@
-# Boids
+# Centi
 
-A small, independently runnable emergent-life simulation.
+Centipede hack-and-slash arena, with an embedded Boids evolutionary
+ecosystem simulation. Canonical product name: **Centi** (repository name and
+GitHub Pages deployment name). "Boids" names the ecosystem subsystem
+(`boids.html`, `core/`, `organisms/`, `labs/`), not the whole product.
 
-The repository is organised around three separate foci. They are deliberately not a dependency chain.
+## Entrypoints
+
+| File | Role | Evidence |
+|---|---|---|
+| `index.html` | Default deployed entrypoint: centipede arena (2D/3D). Served at `/` by `server.js` and as the Pages root. Links to `boids.html` ("Ecosystem Sim"). | `server.js` `sendFile(index.html)`; Pages stages the whole tree |
+| `fight.html` | Arena variant with mobile-control layout and the deterministic replay harness (`replay.js`, `CentiHarness.runReplay`). | Only entrypoint loading `replay.js`; see `docs/REPLAY.md` |
+| `rpg.html` | Arena plus RPG layer (HUD, zones, XP, panels, tutorial). | `#rpg-hud`/`.rpg-panel` markup absent from `index.html` |
+| `boids.html` | Boids evolutionary field; loads `app.js` (`core/` + `organisms/` + `labs/`). | `<script src="./app.js">` |
+
+The three arena entrypoints are large near-copies (index ≈10.6k lines,
+fight ≈10.8k, rpg ≈11.5k at time of writing), not modules of one another;
+no entrypoint is removed, merged or repurposed here. Which of
+index/fight should become the single arena source is an **unresolved
+maintainer decision** — this inventory records the current state only.
+
+The Boids subsystem is organised around three separate foci. They are deliberately not a dependency chain.
 
 ## Three foci
 
@@ -38,7 +56,7 @@ Open [index.html](index.html) in a modern browser. No build step, package manage
 - vegetation, habitat, and movement-vector overlays
 - drag pan, pinch/wheel zoom, organism inspection, pause/reset, and JSON world export
 
-The reboot is being rebuilt in visible, independently testable increments. The legacy archive remains untouched. The current preview exposes live field controls, camera gestures, overlays, individual organism inspection, and portable world snapshots.
+The reboot is being rebuilt in visible, independently testable increments. Git history and branches remain untouched. The current preview exposes live field controls, camera gestures, overlays, individual organism inspection, and portable world snapshots.
 
 ## Architecture rules
 
@@ -50,4 +68,6 @@ The reboot is being rebuilt in visible, independently testable increments. The l
 
 ## Archive
 
-The complete tracked repository tree at the reboot point is preserved under [`.old/`](.old/). Git history and existing branches are also retained. The archive is a snapshot, not an active source directory.
+No `.old/` directory exists in the current repository tree (verified
+2026-12-30); earlier text claiming one was incorrect. Git history and
+existing branches are retained and are the archive of record.

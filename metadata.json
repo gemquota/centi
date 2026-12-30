@@ -1,5 +1,5 @@
 {
-  "name": "Boids",
-  "description": "An independently runnable emergent-life and flocking simulation with modular organism systems and laboratories.",
+  "name": "Centi",
+  "description": "Centipede hack-and-slash arena (index/fight/rpg entrypoints) with an embedded Boids evolutionary ecosystem simulation (boids.html).",
   "requestFramePermissions": []
 }

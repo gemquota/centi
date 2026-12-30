@@ -1,5 +1,5 @@
 {
-  "name": "boids",
+  "name": "centi",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -13,5 +13,6 @@
   "dependencies": {
     "express": "^4.21.2",
     "three": "^0.187.0"
-  }
+  },
+  "description": "Centi - centipede hack-and-slash arena with an embedded Boids evolutionary ecosystem simulation."
 }

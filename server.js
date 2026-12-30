@@ -25,5 +25,5 @@ app.get('/', (_req, res) => {
 });
 
 app.listen(PORT, HOST, () => {
-  console.log(`Boids server running at http://${HOST}:${PORT}`);
+  console.log(`Centi server running at http://${HOST}:${PORT}`);
 });

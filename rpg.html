@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Boids · Centipede Hack &amp; Slash 2D/3D Fighting Simulation</title>
+<title>Centi RPG · Centipede Hack &amp; Slash RPG</title>
 <meta name="description" content="An independently runnable emergent-life simulation featuring articulated centipedes, 2D and 3D arena views, analog drag touch controls, 6 physics upgrades, and 12 combat mechanics.">
-<meta property="og:title" content="Boids · Centipede Hack &amp; Slash 2D/3D Fighting Simulation">
+<meta property="og:title" content="Centi RPG · Centipede Hack &amp; Slash RPG">
 <meta property="og:description" content="Articulated centipede gladiatorial combat with 2D Canvas and 3D WebGL views, analog drag controls, procedural kinematics, and deep dive telemetry.">
 
 <script type="importmap">
@@ -1964,15 +1964,7 @@
       <div class="adrenaline-bar-fill" id="p-adren-bar"></div>
     </div>
   </div>
-  <div class="controls-hint">
-    <div><kbd>Space</kbd> 3-Hit Combo / Hold Overdrive</div>
-    <div><kbd>Shift</kbd> Dash → <kbd>Space</kbd> Lunge Pierce</div>
-    <div><kbd>Q</kbd> Parry / Hold Guard → Riposte</div>
-    <div><kbd>F</kbd> Smart Special (Spit/Hook/Slam)</div>
-    <div><kbd>R</kbd> Vault / Hold Burrow</div>
-    <div><kbd>U</kbd> Toggle Auto-Fight &amp; Sim</div>
-    <div><kbd>V</kbd> Toggle 2D / 3D</div>
-  </div>
+  <div class="controls-hint" id="controls-hint"></div>
 </div>
 
 <!-- Deep Dive Inspector Drawer -->
@@ -2156,6 +2148,7 @@
 
   <!-- Tab 3: 12 Mechanics & 6 Physics Upgrades Guide -->
   <div class="drawer-content" id="tab-guide" hidden>
+<div id="control-registry-guide"></div>
     <div class="drawer-section-title"><span>6 New Physics Upgrades (2D &amp; 3D)</span></div>
     <div style="font-size: 10px; color: var(--text-muted); line-height: 1.5; display: flex; flex-direction: column; gap: 8px;">
       <div><b>1. Inelastic Armor Fracturing:</b> Heavy impacts crack chitin shells, ejecting physical debris shards that spin, bounce with restitution, and settle on the arena floor.</div>
@@ -2169,15 +2162,15 @@
     <div class="drawer-section-title" style="margin-top: 10px;"><span>12 Combat &amp; Movement Mechanics</span></div>
     <div style="font-size: 10px; color: var(--text-muted); line-height: 1.5; display: flex; flex-direction: column; gap: 8px;">
       <div><b>1. Left-Thumb Drag Throttle:</b> Dragging on the left screen sets analog steering angle and throttle speed from 0 to 100%.</div>
-      <div><b>2. Corrosive Venom Spit (F):</b> Fires acidic venom orbs that inflict damage over time and permanently melt 20% of target armor.</div>
-      <div><b>3. Subterranean Burrow &amp; Ambush (B):</b> Dive underground for up to 2.5s, dodging attacks, then burst upward to launch foes into the air.</div>
-      <div><b>4. Armored Phalanx Coiling (C / RMB):</b> Tightly curl into a spiral, gaining 75% damage mitigation and reflecting 40% melee damage.</div>
-      <div><b>5. Metachronal Hyper-Sprint (Shift):</b> Burn adrenaline to surge forward at 2.5x speed with trailing kinetic shockwaves.</div>
-      <div><b>6. Tail Cerci Pincer Hook (Q):</b> Backward pincer strike that snags pursuing centipedes and drags them out of position.</div>
+      <div><b>2. Smart Special (F):</b> Context special — range: Corrosive Venom Spit (damage over time, melts armor); close: Tail Hook; combo-2/hold: Seismic Slam. Direct keys: 2 Spit, 3 Hook, 4 Slam.</div>
+      <div><b>3. Subterranean Burrow &amp; Ambush (C / hold VAULT):</b> Dive underground, dodging attacks, then erupt upward. There is no B binding.</div>
+      <div><b>4. Parry &amp; Chitin Guard (Q / hold Q):</b> Tap Q to parry and open Riposte; hold Q to raise the Chitin Shield. E is a parry-only alias.</div>
+      <div><b>5. Hyper-Dash (Shift):</b> Dash burst that opens Lunge Pierce; near an attacking foe it feints instead. Not a sustained sprint.</div>
+      <div><b>6. Tail Cerci Pincer Hook (F close / 3):</b> Backward pincer strike that snags pursuing centipedes and drags them out of position. Q is Parry/Guard, not the hook.</div>
       <div><b>7. Autotomy Decoy Shedding (X):</b> Voluntarily detach 2 tail segments to break free from constrictions or mandible locks.</div>
       <div><b>8. Mandible Grapple Spine Slam:</b> When locked in jaw wrestling, violently whip to slam the opponent into walls or dead squares.</div>
       <div><b>9. Vampiric Blood-Siphon:</b> While latched in mandible locks or constricting, drain HP and siphon adrenaline directly from victims.</div>
-      <div><b>10. Earthshaker Ground Stomp (E):</b> Rear the head and slam down to trigger a stun shockwave ring.</div>
+      <div><b>10. Earthshaker Ground Stomp (hold F / 4):</b> Rear the head and slam down to trigger a stun shockwave ring. E is a parry alias, not the stomp.</div>
       <div><b>11. Aerial Slither Vault:</b> Propel forward and upward over obstacle pillars or enemy constriction loops.</div>
       <div><b>12. Cannibalistic Segment Regrowth:</b> Eating 3 meat chunks consecutively regenerates a lost segment, extending length and maximum vitality!</div>
     </div>
@@ -2188,6 +2181,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { applyControlRegistry } from './controls/registry.js';
+applyControlRegistry();
 import { RPG_ZONES } from './rpg/zones/registry.js';
 import { canRpgEngage } from './rpg/combat/factions.js';
 import { RPG_ARTHROPODS, applyRpgArthropodMorphology } from './rpg/combat/arthropods.js';

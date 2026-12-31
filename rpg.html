@@ -1929,6 +1929,7 @@
   </div>
 
   <div class="hud-actions">
+    <button id="pause-btn" title="Pause simulation">Pause</button>
     <a href="./boids.html" style="text-decoration:none;"><button type="button" title="Switch to Full Multi-Organism Ecosystem Simulation">Ecosystem Sim ↗</button></a>
     <select id="arena-select" title="Switch Arena Layout">
       <option value="deadsquare" selected>Dead Square (Hazard Box)</option>
@@ -1939,9 +1940,8 @@
     </select>
     <button id="auto-fight-btn" title="Toggle Auto-Fight Autopilot with Simulated Controls &amp; Recording (U)">Auto: Off</button>
     <button id="slowmo-btn" title="Toggle Slow Motion (T)">1.0x</button>
-    <button id="pause-btn" title="Resume Simulation">Resume</button>
     <button id="sound-btn" title="Toggle Audio (M)">Sound: On</button>
-    <button id="reset-btn" class="danger" title="Reset arena and return to paused state">Reset</button>
+    <button id="reset-btn" class="danger" title="Reset arena">Reset</button>
     <button id="drawer-toggle-btn" title="Toggle Mechanics, Input Lab &amp; Physics Deep Dive (I)">Deep Dive 📊</button>
     <button id="zen-toggle-btn" title="Toggle Clean Screen / Zen Mode (H)">👁️</button>
   </div>
@@ -2689,7 +2689,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     armorBuff: 1.5,
     showDebug: true,
     timeScale: 1.0,
-    paused: true,
+    paused: false,
     autoFight: false,
     arenaType: "square",
     viewMode: "3d" // "3d" is the default; 2D remains available in Settings
@@ -6107,9 +6107,9 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
   // --- ARENA SCENARIOS ---
   function resetArena() {
-    CONFIG.paused = true;
+    CONFIG.paused = false;
     const pauseButton = document.getElementById("pause-btn");
-    if (pauseButton) pauseButton.textContent = "Resume";
+    if (pauseButton) { pauseButton.textContent = "Pause"; pauseButton.title = "Pause simulation"; }
     centipedes = [];
     meatChunks = [];
     fruitPods = [];
@@ -7917,7 +7917,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     const camFocus = centipedes.find(c => c.isPlayer && !c.dead);
     if (camFocus) {
       const maxZoom = width < 700 ? 0.68 : 0.85;
-      const targetZoom = clamp((Math.min(width, height) * 0.72) / 260, 0.34, maxZoom);
+      const targetZoom = clamp((Math.min(width, height) * 0.72) / 260, width < 700 ? 0.55 : 0.34, maxZoom);
       camera2D.x = camFocus.x;
       camera2D.y = camFocus.y;
       if (!camera2D.initialized) camera2D.zoom = targetZoom;
@@ -8745,15 +8745,15 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       ctx.beginPath();
       ctx.arc(drawX, drawY, drawR, 0, Math.PI * 2);
 
-      let lightness = 42;
+      let lightness = i % 2 ? 34 : 50;
       if (c.traits.carnivory >= 0.7) lightness += 8;
       if (c.defenseMode) lightness += 12; // Phalanx glow
       const baseColor = `hsl(${c.traits.hue}, 65%, ${lightness}%)`;
-      ctx.fillStyle = c.isPlayer ? (c.defenseMode ? "#38f2c7" : "#ff4757") : baseColor;
+      ctx.fillStyle = c.isPlayer ? (c.defenseMode ? "#38f2c7" : (i % 2 ? "#c0392b" : "#ff4757")) : baseColor;
       ctx.fill();
 
-      ctx.lineWidth = Math.max(1, drawR * 0.18);
-      ctx.strokeStyle = c.isPlayer ? "#ff7675" : `hsl(${c.traits.hue}, 80%, 70%)`;
+      ctx.lineWidth = Math.max(1.6, drawR * 0.28);
+      ctx.strokeStyle = "rgba(5, 8, 12, 0.85)";
       ctx.stroke();
 
       // Damage fissures
@@ -10513,7 +10513,14 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
       btn2D.classList.remove("active");
       btn3D.classList.add("active");
       if (zoomControls3D) zoomControls3D.style.display = "inline-flex";
-      initThreeJS();
+      try { initThreeJS(); } catch (err) {
+        CONFIG.viewMode = "2d";
+        canvas3D.style.display = "none"; canvas2D.style.display = "block";
+        btn3D.classList.remove("active"); btn2D.classList.add("active");
+        if (zoomControls3D) zoomControls3D.style.display = "none";
+        logCombatEvent(`⚠️ <b>3D unavailable on this device</b> (${err.message}); staying in 2D.`, "crimson");
+        return;
+      }
       resizeCanvases();
       logCombatEvent(`🌐 <b>Switched to 3D WebGL View!</b> Scroll, pinch, or use − / + to adjust camera zoom.`);
     } else {
@@ -11117,6 +11124,7 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
   let measuredFps = 60;
 
   function loop(time) {
+    requestAnimationFrame(loop);
     const dt = Math.min((time - lastTime) / 16.6667, 2.5);
     lastTime = time;
 
@@ -11144,8 +11152,6 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
 
     if (STATS.kills > rpgLastKills) { const gained=STATS.kills-rpgLastKills; rpgLastKills=STATS.kills; rpgState.zoneKills+=gained; const zone=RPG_ZONES.find(z=>z.id===rpgState.zone)||RPG_ZONES[0]; rpgAwardXP(gained*(35+zone.level*12), "predator slain"); }
     if (Math.random() < 0.05) updateSelectedInspector();
-
-    requestAnimationFrame(loop);
   }
 
 

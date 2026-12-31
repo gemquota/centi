@@ -1776,6 +1776,7 @@
   </div>
 
   <div class="hud-actions">
+    <button id="pause-btn" title="Pause simulation">Pause</button>
     <a href="./boids.html" style="text-decoration:none;"><button type="button" title="Switch to Full Multi-Organism Ecosystem Simulation">Ecosystem Sim ↗</button></a>
     <select id="arena-select" title="Switch Arena Layout">
       <option value="deadsquare" selected>Dead Square (Hazard Box)</option>
@@ -1786,9 +1787,8 @@
     </select>
     <button id="auto-fight-btn" title="Toggle Auto-Fight Autopilot with Simulated Controls &amp; Recording (U)">Auto: Off</button>
     <button id="slowmo-btn" title="Toggle Slow Motion (T)">1.0x</button>
-    <button id="pause-btn" title="Resume Simulation">Resume</button>
     <button id="sound-btn" title="Toggle Audio (M)">Sound: On</button>
-    <button id="reset-btn" class="danger" title="Reset arena and return to paused state">Reset</button>
+    <button id="reset-btn" class="danger" title="Reset arena">Reset</button>
     <button id="drawer-toggle-btn" title="Toggle Mechanics, Input Lab &amp; Physics Deep Dive (I)">Deep Dive 📊</button>
     <button id="zen-toggle-btn" title="Toggle Clean Screen / Zen Mode (H)">👁️</button>
   </div>
@@ -2529,7 +2529,7 @@ applyControlRegistry();
     armorBuff: 1.5,
     showDebug: true,
     timeScale: 1.0,
-    paused: true,
+    paused: false,
     autoFight: false,
     arenaType: "deadsquare",
     viewMode: "2d" // "2d" or "3d"
@@ -5944,9 +5944,9 @@ applyControlRegistry();
 
   // --- ARENA SCENARIOS ---
   function resetArena() {
-    CONFIG.paused = true;
+    CONFIG.paused = false;
     const pauseButton = document.getElementById("pause-btn");
-    if (pauseButton) pauseButton.textContent = "Resume";
+    if (pauseButton) { pauseButton.textContent = "Pause"; pauseButton.title = "Pause simulation"; }
     centipedes = [];
     meatChunks = [];
     fruitPods = [];
@@ -7753,7 +7753,7 @@ applyControlRegistry();
       const focusX = nearestThreat ? (camFocus.x + nearestThreat.x) * 0.5 : camFocus.x;
       const focusY = nearestThreat ? (camFocus.y + nearestThreat.y) * 0.5 : camFocus.y;
       const maxZoom = width < 700 ? 0.68 : 0.85;
-      const targetZoom = clamp((Math.min(width, height) * 0.72) / (combatSpan + 260), 0.34, maxZoom);
+      const targetZoom = clamp((Math.min(width, height) * 0.72) / (combatSpan + 260), width < 700 ? 0.55 : 0.34, maxZoom);
       if (!camera2D.initialized) {
         camera2D.x = focusX;
         camera2D.y = focusY;
@@ -8590,15 +8590,15 @@ applyControlRegistry();
       ctx.beginPath();
       ctx.arc(drawX, drawY, drawR, 0, Math.PI * 2);
 
-      let lightness = 42;
+      let lightness = i % 2 ? 34 : 50;
       if (c.traits.carnivory >= 0.7) lightness += 8;
       if (c.defenseMode) lightness += 12; // Phalanx glow
       const baseColor = `hsl(${c.traits.hue}, 65%, ${lightness}%)`;
-      ctx.fillStyle = c.isPlayer ? (c.defenseMode ? "#38f2c7" : "#ff4757") : baseColor;
+      ctx.fillStyle = c.isPlayer ? (c.defenseMode ? "#38f2c7" : (i % 2 ? "#c0392b" : "#ff4757")) : baseColor;
       ctx.fill();
 
-      ctx.lineWidth = Math.max(1, drawR * 0.18);
-      ctx.strokeStyle = c.isPlayer ? "#ff7675" : `hsl(${c.traits.hue}, 80%, 70%)`;
+      ctx.lineWidth = Math.max(1.6, drawR * 0.28);
+      ctx.strokeStyle = "rgba(5, 8, 12, 0.85)";
       ctx.stroke();
 
       // Damage fissures
@@ -9940,7 +9940,14 @@ applyControlRegistry();
       btn2D.classList.remove("active");
       btn3D.classList.add("active");
       if (zoomControls3D) zoomControls3D.style.display = "inline-flex";
-      initThreeJS();
+      try { initThreeJS(); } catch (err) {
+        CONFIG.viewMode = "2d";
+        canvas3D.style.display = "none"; canvas2D.style.display = "block";
+        btn3D.classList.remove("active"); btn2D.classList.add("active");
+        if (zoomControls3D) zoomControls3D.style.display = "none";
+        logCombatEvent(`⚠️ <b>3D unavailable on this device</b> (${err.message}); staying in 2D.`, "crimson");
+        return;
+      }
       resizeCanvases();
       logCombatEvent(`🌐 <b>Switched to 3D WebGL View!</b> Scroll, pinch, or use − / + to adjust camera zoom.`);
     } else {
@@ -10544,6 +10551,7 @@ applyControlRegistry();
   let measuredFps = 60;
 
   function loop(time) {
+    requestAnimationFrame(loop);
     const dt = Math.min((time - lastTime) / 16.6667, 2.5);
     lastTime = time;
 
@@ -10566,8 +10574,6 @@ applyControlRegistry();
     updateHUD();
 
     if (Math.random() < 0.05) updateSelectedInspector();
-
-    requestAnimationFrame(loop);
   }
 
   resizeCanvases();

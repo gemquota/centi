@@ -4333,8 +4333,9 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
   window.addEventListener("resize", scheduleCanvasResize);
   window.addEventListener("orientationchange", scheduleCanvasResize);
   window.visualViewport?.addEventListener("resize", scheduleCanvasResize);
+  let canvasResizeObserver = null;
   if (typeof ResizeObserver !== "undefined") {
-    const canvasResizeObserver = new ResizeObserver(scheduleCanvasResize);
+    canvasResizeObserver = new ResizeObserver(scheduleCanvasResize);
     canvasResizeObserver.observe(canvasContainer);
   }
 
@@ -9266,7 +9267,6 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     threeRenderer.toneMappingExposure = 1.12;
     const renderPixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.35);
     threeRenderer.setPixelRatio(renderPixelRatio);
-    const viewport = getCanvasViewport();
     threeRenderer.setSize(viewport.width, viewport.height, false);
     // Large shadow maps are disproportionately expensive on mobile GPUs.
     threeRenderer.shadowMap.enabled = !isSoftwareGl && window.innerWidth >= 900;

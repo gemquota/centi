@@ -4284,26 +4284,59 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     touchSpeed: 0
   };
 
+  const canvasContainer = document.getElementById("canvas-container");
   const canvas2D = document.getElementById("game-canvas");
   const ctx2D = canvas2D.getContext("2d");
   const canvas3D = document.getElementById("three-canvas");
 
+  // The canvas element's actual CSS box is authoritative. window.innerWidth can
+  // differ from the visible game surface in embedded Android browsers and after
+  // browser-chrome/orientation changes; sizing from it can leave the scene clipped
+  // into the top-left of an oversized drawing buffer.
+  function getCanvasViewport() {
+    const rect = canvasContainer.getBoundingClientRect();
+    return {
+      left: rect.left,
+      top: rect.top,
+      width: Math.max(1, rect.width || window.innerWidth),
+      height: Math.max(1, rect.height || window.innerHeight)
+    };
+  }
+
   function resizeCanvases() {
+    const viewport = getCanvasViewport();
+    const { width, height } = viewport;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
-    canvas2D.width = window.innerWidth * dpr;
-    canvas2D.height = window.innerHeight * dpr;
+    canvas2D.width = Math.round(width * dpr);
+    canvas2D.height = Math.round(height * dpr);
     ctx2D.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     if (threeRenderer) {
-      threeRenderer.setSize(window.innerWidth, window.innerHeight);
       threeRenderer.setPixelRatio(dpr);
-      threeCamera.aspect = window.innerWidth / window.innerHeight;
+      threeRenderer.setSize(width, height, false);
+      threeCamera.aspect = width / height;
       threeCamera.updateProjectionMatrix();
     }
 
-    updateArenaDimensions(window.innerWidth, window.innerHeight);
+    updateArenaDimensions(width, height);
   }
-  window.addEventListener("resize", resizeCanvases);
+
+  let canvasResizeFrame = 0;
+  function scheduleCanvasResize() {
+    if (canvasResizeFrame) cancelAnimationFrame(canvasResizeFrame);
+    canvasResizeFrame = requestAnimationFrame(() => {
+      canvasResizeFrame = 0;
+      resizeCanvases();
+    });
+  }
+
+  window.addEventListener("resize", scheduleCanvasResize);
+  window.addEventListener("orientationchange", scheduleCanvasResize);
+  window.visualViewport?.addEventListener("resize", scheduleCanvasResize);
+  if (typeof ResizeObserver !== "undefined") {
+    const canvasResizeObserver = new ResizeObserver(scheduleCanvasResize);
+    canvasResizeObserver.observe(canvasContainer);
+  }
 
   // Left-Finger Drag Virtual Joystick
   const joystickZone = document.getElementById("touch-joystick-zone");
@@ -5786,8 +5819,9 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     }
 
     // Auto-targeting & Lock-on in 2D (convert screen -> world through 2D chase camera)
-    const worldX = (e.clientX - window.innerWidth / 2) / camera2D.zoom + camera2D.x;
-    const worldY = (e.clientY - window.innerHeight / 2) / camera2D.zoom + camera2D.y;
+    const viewport = getCanvasViewport();
+    const worldX = (e.clientX - viewport.left - viewport.width / 2) / camera2D.zoom + camera2D.x;
+    const worldY = (e.clientY - viewport.top - viewport.height / 2) / camera2D.zoom + camera2D.y;
     handleArenaTap(worldX, worldY);
   });
 
@@ -5817,9 +5851,10 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     if (Math.hypot(dx, dy) > 9) return;
 
     if (threeCamera && threeSceneReady) {
+      const viewport = getCanvasViewport();
       _rayMouse3D.set(
-        (e.clientX / window.innerWidth) * 2 - 1,
-        -(e.clientY / window.innerHeight) * 2 + 1
+        ((e.clientX - viewport.left) / viewport.width) * 2 - 1,
+        -((e.clientY - viewport.top) / viewport.height) * 2 + 1
       );
       _raycaster3D.setFromCamera(_rayMouse3D, threeCamera);
       if (_raycaster3D.ray.intersectPlane(_floorPlane3D, _rayHit3D)) {
@@ -9206,7 +9241,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     threeScene.background = new THREE.Color(0x070d14);
     threeScene.fog = new THREE.FogExp2(0x070d14, 0.00014);
 
-    threeCamera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 1.0, 14000);
+    const viewport = getCanvasViewport();
+    threeCamera = new THREE.PerspectiveCamera(52, viewport.width / viewport.height, 1.0, 14000);
     threeCamera.position.set(0, 620, 760);
     threeCamera.lookAt(0, 0, 0);
 
@@ -9230,7 +9266,8 @@ import { getRpgTunnelMap, drawRpgTunnelMap, findRpgTunnelPoi, resolveRpgTunnelPo
     threeRenderer.toneMappingExposure = 1.12;
     const renderPixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.35);
     threeRenderer.setPixelRatio(renderPixelRatio);
-    threeRenderer.setSize(window.innerWidth, window.innerHeight);
+    const viewport = getCanvasViewport();
+    threeRenderer.setSize(viewport.width, viewport.height, false);
     // Large shadow maps are disproportionately expensive on mobile GPUs.
     threeRenderer.shadowMap.enabled = !isSoftwareGl && window.innerWidth >= 900;
     threeRenderer.shadowMap.type = THREE.PCFShadowMap;

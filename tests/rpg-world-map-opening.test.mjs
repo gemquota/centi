@@ -40,6 +40,18 @@ test("the Crownfall opening is safe until the combat lesson and the tutorial is 
   assert.match(html,/settingsPanel\.appendChild\(arenaMenu\)/);
 });
 
+test("game canvases size and map input against the actual viewport container",async()=>{
+  const {readFileSync}=await import("node:fs");
+  const html=readFileSync(new URL("../rpg.html",import.meta.url),"utf8");
+  assert.match(html,/function getCanvasViewport\(\)/);
+  assert.match(html,/canvasContainer\.getBoundingClientRect\(\)/);
+  assert.match(html,/threeRenderer\.setSize\(width, height, false\)/);
+  assert.match(html,/new ResizeObserver\(scheduleCanvasResize\)/);
+  assert.match(html,/window\.visualViewport\?\.addEventListener\("resize", scheduleCanvasResize\)/);
+  assert.match(html,/\(\(e\.clientX - viewport\.left\) \/ viewport\.width\) \* 2 - 1/);
+  assert.match(html,/\(e\.clientY - viewport\.top\) \/ viewport\.height/);
+});
+
 test("3D camera hard-locks its target to the live player position every render frame",async()=>{
   const {readFileSync}=await import("node:fs");
   const html=readFileSync(new URL("../rpg.html",import.meta.url),"utf8");
